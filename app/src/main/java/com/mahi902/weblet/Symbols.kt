@@ -44,17 +44,19 @@ object Symbols {
         app = ctx.applicationContext
         reload()
         if (names.isNotEmpty()) return
+        try { ctx.assets.open("symbols.txt").bufferedReader().useLines { loadNames(it) } } catch (e: Exception) { }
+    }
+
+    /** Parses lines of "name hexcodepoint". Separate from init so it can be unit-tested. */
+    @Synchronized
+    fun loadNames(lines: Sequence<String>) {
         val list = ArrayList<String>(4400)
-        try {
-            ctx.assets.open("symbols.txt").bufferedReader().useLines { lines ->
-                for (l in lines) {
-                    val i = l.indexOf(' ')
-                    if (i <= 0) continue
-                    val cp = l.substring(i + 1).trim().toIntOrNull(16) ?: continue
-                    codes[l.substring(0, i)] = cp; list += l.substring(0, i)
-                }
-            }
-        } catch (e: Exception) { }
+        for (l in lines) {
+            val i = l.indexOf(' ')
+            if (i <= 0) continue
+            val cp = l.substring(i + 1).trim().toIntOrNull(16) ?: continue
+            codes[l.substring(0, i)] = cp; list += l.substring(0, i)
+        }
         names = list.sorted()
     }
 
@@ -139,14 +141,16 @@ object Symbols {
         if (cursor < 0 || cursor > full.length) return null
         var c = cursor
         if (c > 0 && full[c - 1] == ']') c -= 1          // cursor sits right after the closing bracket
-        var s = c
-        while (s > 0 && isWord(full[s - 1])) s--
-        if (s < 5 || !full.startsWith("[SYM_", s - 5)) return null
+        if (c < 5) return null
+        val p = full.lastIndexOf("[SYM_", c - 5)          // nearest opener that starts at least 5 chars before the cursor
+        if (p < 0) return null
+        val nameStart = p + 5
+        for (i in nameStart until c) if (!isWord(full[i])) return null
         var e = c
         while (e < full.length && isWord(full[e])) e++
         val nameEnd = e
         while (e < full.length && full[e] == ']') e++
-        return Token(s - 5, e, full.substring(s, nameEnd), e > nameEnd)
+        return Token(p, e, full.substring(nameStart, nameEnd), e > nameEnd)
     }
 
     /**
