@@ -14,6 +14,25 @@
         <item name="colorSurfaceVariant">#FFF1EFD8</item>
         <item name="colorOnSurfaceVariant">#FF4A4833</item>
         <item name="colorOutline">#FF7C7A66</item>
+        <item name="android:statusBarColor">@color/header_bg</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="toolbarStyle">@style/Widget.Weblet.Toolbar</item>
+        <item name="tabStyle">@style/Widget.Weblet.Tabs</item>
+    </style>
+
+    <style name="Widget.Weblet.Toolbar" parent="Widget.Material3.Toolbar">
+        <item name="android:background">@color/header_bg</item>
+        <item name="titleTextColor">@color/header_fg</item>
+        <item name="subtitleTextColor">@color/header_fg_dim</item>
+        <item name="navigationIconTint">@color/header_fg</item>
+    </style>
+
+    <style name="Widget.Weblet.Tabs" parent="Widget.Material3.TabLayout">
+        <item name="android:background">@color/header_bg</item>
+        <item name="tabIndicatorColor">@color/header_fg</item>
+        <item name="tabSelectedTextColor">@color/header_fg</item>
+        <item name="tabTextColor">@color/header_fg_dim</item>
+        <item name="tabIconTint">@color/header_fg</item>
     </style>
 
     <style name="Theme.Weblet.Splash" parent="Theme.SplashScreen">

@@ -196,4 +196,7 @@
     <string name="credits_libs">Rhino JavaScript engine (MPL 2.0) · AndroidX &amp; Material Components (Apache 2.0) · Material Symbols icons by Google (Apache 2.0)</string>
     <string name="credits_open_failed">No app can open this link</string>
     <string name="launch_tagline">Widgets, your way</string>
+    <string name="about_title">About</string>
+    <string name="about_online">Showing the latest About page from GitHub.</string>
+    <string name="about_offline">Showing the built-in About page. Connect to the internet to refresh it.</string>
 </resources>

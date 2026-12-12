@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="ic_launcher_background">#FF141414</color>
+    <color name="splash_bg">#FF141414</color>
+    <color name="header_bg">#FF141414</color>
+    <color name="header_fg">#FFEDEBDD</color>
+    <color name="header_fg_dim">#FFA8A693</color>
+    <color name="card_bg">#FF1F1F1B</color>
+</resources>

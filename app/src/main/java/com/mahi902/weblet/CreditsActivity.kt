@@ -51,8 +51,14 @@ class CreditsActivity : AppCompatActivity() {
                 .apply { cornerRadius = dp(28).toFloat() }
         }
         hero.addView(ImageView(this).apply {
-            setImageResource(R.drawable.ic_launcher_foreground)
-            background = GradientDrawable().apply { setColor(0xFF141414.toInt()); cornerRadius = dp(24).toFloat() }
+            setImageDrawable(android.graphics.drawable.LayerDrawable(arrayOf(
+                androidx.core.content.ContextCompat.getDrawable(context, R.drawable.ic_launcher_bg),
+                androidx.core.content.ContextCompat.getDrawable(context, R.drawable.ic_launcher_foreground),
+            )))
+            clipToOutline = true
+            outlineProvider = object : android.view.ViewOutlineProvider() {
+                override fun getOutline(v: View, o: android.graphics.Outline) { o.setRoundRect(0, 0, v.width, v.height, dp(24).toFloat()) }
+            }
             contentDescription = getString(R.string.app_name)
         }, LinearLayout.LayoutParams(dp(96), dp(96)))
         hero.addView(TextView(this).apply {

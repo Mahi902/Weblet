@@ -156,7 +156,10 @@ class RowAdapter : RecyclerView.Adapter<RowAdapter.VH>() {
             layoutParams = RecyclerView.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
                 .apply { setMargins(c.dp(12), c.dp(6), c.dp(12), c.dp(6)) }
             radius = c.dp(20).toFloat()
-            cardElevation = c.dp(2).toFloat()
+            cardElevation = c.dp(1).toFloat()
+            setCardBackgroundColor(ContextCompat.getColor(c, R.color.card_bg))
+            strokeWidth = c.dp(1)
+            strokeColor = c.themeColor(com.google.android.material.R.attr.colorOutline).let { (it and 0x00FFFFFF) or 0x40000000 }
             isClickable = true
             isFocusable = true
         }

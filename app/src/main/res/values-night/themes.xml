@@ -14,5 +14,7 @@
         <item name="colorSurfaceVariant">#FF2A2A24</item>
         <item name="colorOnSurfaceVariant">#FFCFCDBB</item>
         <item name="colorOutline">#FF8E8C78</item>
+        <item name="android:statusBarColor">@color/header_bg</item>
+        <item name="android:windowLightStatusBar">false</item>
     </style>
 </resources>

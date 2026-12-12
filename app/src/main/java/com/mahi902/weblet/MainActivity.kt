@@ -68,7 +68,7 @@ class MainActivity : AppCompatActivity() {
         column.addView(MaterialToolbar(this).apply {
             title = getString(R.string.app_name)
             subtitle = getString(R.string.launch_tagline)
-            navigationIcon = icon(R.drawable.ic_widgets, com.google.android.material.R.attr.colorPrimary)
+            navigationIcon = icon(R.drawable.ic_widgets, com.google.android.material.R.attr.colorOnSurface)
             menu.add(getString(R.string.credits)).apply {
                 setIcon(icon(R.drawable.ic_favorite, com.google.android.material.R.attr.colorOnSurface))
                 setShowAsAction(android.view.MenuItem.SHOW_AS_ACTION_ALWAYS)
@@ -452,7 +452,5 @@ class MainActivity : AppCompatActivity() {
         b.show()
     }
 
-    private fun showAbout() {
-        showMessage(getString(R.string.app_name), getString(R.string.about_text, BUILDER_NAME, FORMAT_VERSION))
-    }
+    private fun showAbout() = startActivity(Intent(this, AboutActivity::class.java))
 }
