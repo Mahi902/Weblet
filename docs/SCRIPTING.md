@@ -60,6 +60,12 @@ In the app (editor preview, **Run**) every element with an ID is tappable. On th
 single tap target, so use `widget.onTap("widget", fn)` there. If no `"widget"` handler exists, a tap opens the
 widget's `tapUrl` or Weblet, as before.
 
+### Tap zones
+
+With `tapZones` in the widget (see FORMAT.md) the home screen has separate tap regions. Handle one with its area name:
+`widget.onTap("left", fn)` (also `"right"`, `"center"`, `"top"`, `"bottom"`, `"topleft"` …). A zone with an https `url` opens
+that link instead. Zone taps also run any `"widget"` handler.
+
 ### Errors
 
 The editor checks syntax while you type (red line + message under the toolbar). **Run** executes the script in the same

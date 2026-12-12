@@ -332,7 +332,7 @@ class ScriptSession(
         // --- events, timers
         def(w, "onTap") { a ->
             val id = text(a, 0, "elementId")
-            if (id != "widget" && !elementTypes.containsKey(id)) throw ScriptRuntime.typeError("onTap: no element with ID '${id.take(40)}' (use \"widget\" for the whole widget)")
+            if (id != "widget" && id !in TapZones.ALL && !elementTypes.containsKey(id)) throw ScriptRuntime.typeError("onTap: no element with ID '${id.take(40)}' (use \"widget\" for the whole widget, or a tap zone name such as \"left\")")
             val f = callback(a, 1, "onTap")
             if (taps.values.sumOf { it.size } >= ScriptLimits.MAX_TAPS) throw ScriptRuntime.typeError("onTap: too many tap handlers")
             taps.getOrPut(id) { ArrayList() }.add(f); null

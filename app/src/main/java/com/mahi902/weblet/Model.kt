@@ -9,8 +9,8 @@ import java.util.Locale
 import java.util.TimeZone
 
 const val FORMAT_VERSION = 1
-const val APP_VERSION_CODE = 2
-const val BUILDER_NAME = "Weblet 1.1.0"
+const val APP_VERSION_CODE = 3
+const val BUILDER_NAME = "Weblet 1.2.0"
 
 class ValidationException(val problems: List<String>) : Exception(problems.joinToString("; ")) {
     constructor(problem: String) : this(listOf(problem))
@@ -75,6 +75,28 @@ class Element(
     var italic: Boolean = false,
 )
 
+/** One tappable region of the home-screen widget. [area] is left|center|right, top|bottom or topleft|topright|bottomleft|bottomright;
+ *  [url] (https) opens a link, empty means the script handles it with widget.onTap(area, fn). */
+class TapZone(var area: String, var url: String = "")
+
+object TapZones {
+    val FAMILIES = listOf(
+        setOf("left", "right"), setOf("left", "center", "right"), setOf("top", "bottom"),
+        setOf("topleft", "topright", "bottomleft", "bottomright"),
+    )
+    val ALL: Set<String> = FAMILIES.flatten().toSet()
+    const val MAX = 4
+
+    /** "left=script; right=https://example.com" <-> zones (editor text form). */
+    fun format(z: List<TapZone>) = z.joinToString("; ") { it.area + "=" + it.url.ifEmpty { "script" } }
+    fun parse(t: String): List<TapZone> = t.split(';', '\n').map { it.trim() }.filter { it.isNotEmpty() }.map {
+        val i = it.indexOf('=')
+        val a = (if (i < 0) it else it.substring(0, i)).trim().lowercase()
+        val u = if (i < 0) "" else it.substring(i + 1).trim()
+        TapZone(a, if (u.equals("script", true)) "" else u)
+    }
+}
+
 class VarDef(var name: String, var path: String, var default: String = "")
 
 class DataSource(
@@ -94,6 +116,7 @@ class WidgetSpec(
     var data: DataSource = DataSource(),
     var tapUrl: String = "",
     var script: String = "",
+    val tapZones: MutableList<TapZone> = mutableListOf(),
 )
 
 // ---------------------------------------------------------------- JSON
@@ -141,6 +164,7 @@ fun WidgetSpec.toJson(): JSONObject {
     o.put("data", JSONObject().put("url", data.url).put("refreshMinutes", data.refreshMinutes).put("vars", vars))
     o.put("tapUrl", tapUrl)
     if (script.isNotEmpty()) o.put("script", script)
+    if (tapZones.isNotEmpty()) o.put("tapZones", JSONArray().also { a -> tapZones.forEach { a.put(JSONObject().put("area", it.area).put("url", it.url)) } })
     return o
 }
 
@@ -187,6 +211,11 @@ fun parseWidget(o: JSONObject): WidgetSpec {
                 value = e.optInt("value", 0),
                 italic = e.optBoolean("italic", false),
             )
+        }
+        val tz = o.optJSONArray("tapZones")
+        if (tz != null) for (i in 0 until tz.length()) {
+            val z = tz.getJSONObject(i)
+            spec.tapZones += TapZone(z.getString("area"), z.optString("url", ""))
         }
         val d = o.optJSONObject("data")
         if (d != null) {
@@ -252,6 +281,17 @@ object Validation {
         }
         if (s.tapUrl.isNotEmpty() && !isHttps(s.tapUrl)) p += "Tap URL must be a valid https:// address"
 
+        if (s.tapZones.isNotEmpty()) {
+            val areas = s.tapZones.map { it.area }
+            if (areas.size > TapZones.MAX) p += "At most ${TapZones.MAX} tap zones are allowed"
+            if (areas.toSet().size != areas.size) p += "Tap zone areas must be unique"
+            if (areas.any { it !in TapZones.ALL }) p += "Tap zone areas must be one of ${TapZones.ALL.joinToString()}"
+            else if (TapZones.FAMILIES.none { f -> areas.all { it in f } }) p += "Tap zones must come from one layout: left/center/right, top/bottom or the four corners"
+            s.tapZones.forEach { z ->
+                if (z.url.isNotEmpty() && !isHttps(z.url)) p += "Tap zone '${z.area}': URL must be a valid https:// address"
+                if (z.url.isEmpty() && s.script.isBlank()) p += "Tap zone '${z.area}': needs a link, or a script that handles it"
+            }
+        }
         if (s.script.length > Limits.MAX_SCRIPT) p += "Script is too long (max ${Limits.MAX_SCRIPT} characters)"
         val ids = s.elements.map { it.id }.filter { it.isNotEmpty() }
         if (ids.toSet().size != ids.size) p += "Element IDs must be unique"

@@ -159,9 +159,9 @@ object LiveWidgets {
         } catch (e: Exception) { /* widget may have been removed meanwhile */ }
     }
 
-    fun tap(ctx: Context, widgetId: Int) {
+    fun tap(ctx: Context, widgetId: Int, zone: String = "widget") {
         sync(ctx)
-        live[widgetId]?.runner?.tap("widget")
+        live[widgetId]?.runner?.tap(zone)
     }
 
     fun notifyData() = live.values.forEach { it.runner.data() }
@@ -241,7 +241,8 @@ class LiveService : Service() {
 class TapReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         val id = intent.getIntExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, AppWidgetManager.INVALID_APPWIDGET_ID)
-        if (id != AppWidgetManager.INVALID_APPWIDGET_ID) LiveWidgets.tap(context, id)
+        val zone = intent.getStringExtra("zone")?.takeIf { it in TapZones.ALL } ?: "widget"
+        if (id != AppWidgetManager.INVALID_APPWIDGET_ID) LiveWidgets.tap(context, id, zone)
     }
 }
 

@@ -419,6 +419,7 @@ class MainActivity : AppCompatActivity() {
         lines += if (d.url.isNotEmpty() && d.vars.isNotEmpty()) getString(R.string.info_network, hostOf(d.url), d.refreshMinutes)
         else getString(R.string.info_no_network)
         if (spec.tapUrl.isNotEmpty()) lines += getString(R.string.info_tap, spec.tapUrl)
+        if (spec.tapZones.isNotEmpty()) lines += "Tap zones: " + TapZones.format(spec.tapZones)
         if (bytes != null && installed != null) lines += getString(R.string.info_replace, installed.version)
         if (bytes == null) {
             val c = store.loadVars(pkg.id)

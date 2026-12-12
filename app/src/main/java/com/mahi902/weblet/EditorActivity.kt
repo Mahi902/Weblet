@@ -225,6 +225,12 @@ class EditorActivity : AppCompatActivity() {
         c.addView(section(R.string.sec_tap))
         c.addView(field(getString(R.string.tap_url), s.tapUrl, InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_URI,
             validator = { if (it.isEmpty() || Validation.isHttps(it)) null else "Must be a valid https:// address" }) { s.tapUrl = it.trim() })
+        c.addView(field(getString(R.string.tap_zones), TapZones.format(s.tapZones), InputType.TYPE_CLASS_TEXT,
+            validator = { t ->
+                val z = TapZones.parse(t)
+                val bad = z.firstOrNull { it.area !in TapZones.ALL || (it.url.isNotEmpty() && !Validation.isHttps(it.url)) }
+                if (bad != null) "Use e.g. left=script; right=https://… (areas: ${TapZones.ALL.joinToString()})" else null
+            }) { s.tapZones.clear(); s.tapZones.addAll(TapZones.parse(it)) })
         setContentView(root)
     }
 

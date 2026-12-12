@@ -33,7 +33,11 @@ layouts below are accepted. Unknown files, directories, absolute or `..` paths a
     "vars": [ { "name": "name", "path": "user.name", "default": "world" } ]   // ≤ 16
   },
   "tapUrl": "https://example.com",       // optional https link opened on tap; "" opens Weblet
-  "script": "widget.setText('time', 'hi');"   // optional JavaScript, ≤ 20,000 chars, see SCRIPTING.md
+  "script": "widget.setText('time', 'hi');",  // optional JavaScript, ≤ 20,000 chars, see SCRIPTING.md
+  "tapZones": [                          // optional (app 1.2+): separate tap regions on the home screen
+    { "area": "left",  "url": "https://example.com/play" },   // https link opened on tap
+    { "area": "right", "url": "" }                           // empty = handled by the script: widget.onTap("right", fn)
+  ]
 }
 ```
 
@@ -102,6 +106,14 @@ my-widget.wledit
 Projects may be incomplete (drafts); full validation runs at export/install. Opening a `.wledit` from a file
 always creates a **new local project** (fresh `projectId`) and never overwrites an existing one. Unused
 assets are dropped on save.
+
+## Tap zones
+
+`tapZones` splits the widget into up to 4 invisible tap regions (a home-screen widget is otherwise one tap target).
+All areas must come from one layout: `left`/`right`, `left`/`center`/`right`, `top`/`bottom`, or the four corners
+`topleft`/`topright`/`bottomleft`/`bottomright`. A zone with an https `url` opens it; a zone without one needs a script and
+is handled with `widget.onTap(area, fn)`. A tap outside any declared zone uses the widget's `tapUrl` / `"widget"` handler.
+Files with tap zones declare `minAppVersion: 3`.
 
 ## Scripts
 

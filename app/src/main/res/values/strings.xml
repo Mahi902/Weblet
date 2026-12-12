@@ -139,6 +139,7 @@
     <string name="test_need_url">Set a JSON URL and at least one variable with a path first.</string>
     <string name="fetching">Fetching…</string>
     <string name="sec_tap">Tap action (optional)</string>
+    <string name="tap_zones">Tap zones (home screen), e.g. left=script; right=https://example.com</string>
     <string name="tap_url">Open this https:// link when tapped</string>
     <string name="fix_before_export">Fix these first</string>
     <string name="installed_title">Installed</string>

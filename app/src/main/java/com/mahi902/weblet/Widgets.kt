@@ -80,6 +80,40 @@ object WidgetUpdater {
         return PendingIntent.getActivity(ctx, id, i, immutable())
     }
 
+    private val ZONE_VIEWS = mapOf(
+        "left" to R.id.zone_left, "center" to R.id.zone_center, "right" to R.id.zone_right,
+        "top" to R.id.zone_top, "bottom" to R.id.zone_bottom,
+        "topleft" to R.id.zone_tl, "topright" to R.id.zone_tr, "bottomleft" to R.id.zone_bl, "bottomright" to R.id.zone_br,
+    )
+
+    /** Transparent tap regions over the image; each gets its own PendingIntent (a link, or a broadcast to the script). */
+    private fun applyZones(ctx: Context, rv: RemoteViews, id: Int, spec: WidgetSpec) {
+        val zones = spec.tapZones
+        for (c in listOf(R.id.zones_row, R.id.zones_col, R.id.zones_quad)) rv.setViewVisibility(c, View.GONE)
+        if (zones.isEmpty()) return
+        val areas = zones.map { it.area }.toSet()
+        val container = when {
+            areas.any { it in setOf("topleft", "topright", "bottomleft", "bottomright") } -> R.id.zones_quad
+            areas.any { it == "top" || it == "bottom" } -> R.id.zones_col
+            else -> R.id.zones_row
+        }
+        rv.setViewVisibility(container, View.VISIBLE)
+        rv.setViewVisibility(R.id.zone_center, if ("center" in areas) View.VISIBLE else View.GONE)
+        zones.forEachIndexed { i, z ->
+            val view = ZONE_VIEWS[z.area] ?: return@forEachIndexed
+            val pi = if (Validation.isHttps(z.url)) {
+                val view = Intent(Intent.ACTION_VIEW, Uri.parse(z.url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                PendingIntent.getActivity(ctx, id * 10 + i + 1, view, immutable())
+            } else {
+                val bi = Intent(ctx, TapReceiver::class.java).setAction("com.mahi902.weblet.TAP")
+                    .setData(Uri.parse("weblet://tap/$id/${z.area}"))
+                    .putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id).putExtra("zone", z.area)
+                PendingIntent.getBroadcast(ctx, id * 10 + i + 1, bi, immutable())
+            }
+            rv.setOnClickPendingIntent(view, pi)
+        }
+    }
+
     fun update(ctx: Context, mgr: AppWidgetManager, id: Int, fromLive: Boolean = false) {
         val store = Store(ctx)
         val rv = RemoteViews(ctx.packageName, R.layout.widget_view)
@@ -106,6 +140,7 @@ object WidgetUpdater {
                 rv.setViewVisibility(R.id.widget_image, View.VISIBLE)
                 rv.setImageViewBitmap(R.id.widget_image, bmp)
                 rv.setContentDescription(R.id.widget_image, Renderer.describe(pkg.spec, vars, ov))
+                applyZones(ctx, rv, id, pkg.spec)
                 if (scripted && LiveWidgets.hasWidgetTap(id)) {
                     val bi = Intent(ctx, TapReceiver::class.java).setAction("com.mahi902.weblet.TAP")
                         .putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id)
