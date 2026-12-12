@@ -51,8 +51,10 @@ jobs:
           cp app/build/outputs/apk/debug/app-debug.apk Weblet.apk
           sha256sum Weblet.apk > Weblet.apk.sha256
           VER=$(grep -oP 'versionName = "\K[^"]+' app/build.gradle.kts)
+          CODE=$(grep -oP 'versionCode = \K[0-9]+' app/build.gradle.kts)
+          printf '{"versionCode":%s,"versionName":"%s","sha256":"%s"}' "$CODE" "$VER" "$(sha256sum Weblet.apk | cut -d' ' -f1)" > version.json
           gh release delete latest --yes --cleanup-tag || true
-          gh release create latest Weblet.apk Weblet.apk.sha256 \
+          gh release create latest Weblet.apk Weblet.apk.sha256 version.json \
             --target "$GITHUB_SHA" --latest \
             --title "Weblet $VER (latest build)" \
             --notes "Weblet $VER, built from ${GITHUB_SHA::7}. Download Weblet.apk and open it on your Android device."

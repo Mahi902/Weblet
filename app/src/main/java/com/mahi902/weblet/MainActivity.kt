@@ -86,6 +86,16 @@ class MainActivity : AppCompatActivity() {
                     true
                 }
             }
+            menu.add(getString(R.string.check_updates)).apply {
+                setShowAsAction(android.view.MenuItem.SHOW_AS_ACTION_NEVER)
+                setOnMenuItemClickListener { checkForUpdate(true); true }
+            }
+            menu.add(getString(R.string.auto_update)).apply {
+                setShowAsAction(android.view.MenuItem.SHOW_AS_ACTION_NEVER)
+                isCheckable = true
+                isChecked = store.autoUpdate
+                setOnMenuItemClickListener { m -> store.autoUpdate = !store.autoUpdate; m.isChecked = store.autoUpdate; true }
+            }
             menu.add(getString(R.string.about)).apply {
                 setIcon(icon(R.drawable.ic_info, com.google.android.material.R.attr.colorOnSurface))
                 setShowAsAction(android.view.MenuItem.SHOW_AS_ACTION_ALWAYS)
@@ -139,6 +149,7 @@ class MainActivity : AppCompatActivity() {
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
+        if (intent.getBooleanExtra("update", false)) checkForUpdate(true)
         handleIntent(intent)
     }
 
@@ -147,6 +158,40 @@ class MainActivity : AppCompatActivity() {
         reload()
         try { LiveService.refresh(this) } catch (e: Exception) { }
         maybeAskNotifications()
+        val ui = getSharedPreferences("weblet_ui", MODE_PRIVATE)
+        if (System.currentTimeMillis() - ui.getLong("last_update_check", 0L) > 6 * 3_600_000L) checkForUpdate(false)
+    }
+
+    private fun checkForUpdate(manual: Boolean) {
+        getSharedPreferences("weblet_ui", MODE_PRIVATE).edit().putLong("last_update_check", System.currentTimeMillis()).apply()
+        Thread {
+            try {
+                val info = Updater.check(this)
+                runOnUiThread {
+                    if (info != null) showUpdateDialog(info)
+                    else if (manual) snack(getString(R.string.up_to_date, Updater.currentName(this)))
+                }
+            } catch (e: Exception) {
+                if (manual) runOnUiThread { snack(getString(R.string.update_failed, e.message ?: "")) }
+            }
+        }.start()
+    }
+
+    private fun showUpdateDialog(info: UpdateInfo) {
+        if (isFinishing) return
+        MaterialAlertDialogBuilder(this).setTitle(R.string.update_dialog_title)
+            .setMessage(getString(R.string.update_dialog_msg, info.name, Updater.currentName(this)))
+            .setPositiveButton(R.string.update_now) { _, _ -> startUpdate(info) }
+            .setNegativeButton(R.string.update_later, null).show()
+    }
+
+    private fun startUpdate(info: UpdateInfo) {
+        if (!Updater.canInstall(this)) { snack(getString(R.string.update_allow)); startActivity(Updater.allowInstallIntent(this)); return }
+        snack(getString(R.string.update_downloading))
+        Thread {
+            try { Updater.download(this, info); Updater.install(this) }
+            catch (e: Exception) { runOnUiThread { snack(getString(R.string.update_failed, e.message ?: "")) } }
+        }.start()
     }
 
     /** Live script widgets run in a foreground service; on Android 13+ its notification needs permission. */

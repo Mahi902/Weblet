@@ -23,6 +23,13 @@ class Store(ctx: Context) {
         get() = prefs.getBoolean("on_demand_update", false)
         set(v) { prefs.edit().putBoolean("on_demand_update", v).apply() }
 
+    var autoUpdate: Boolean
+        get() = prefs.getBoolean("auto_update", true)
+        set(v) { prefs.edit().putBoolean("auto_update", v).apply() }
+    var lastNotifiedVersion: Long
+        get() = prefs.getLong("update_notified", 0L)
+        set(v) { prefs.edit().putLong("update_notified", v).apply() }
+
     // ---- library (.weblet, immutable)
 
     fun installWeblet(bytes: ByteArray, pkg: LoadedPackage, sourceUrl: String?) {
