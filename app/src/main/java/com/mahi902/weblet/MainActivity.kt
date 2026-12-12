@@ -74,6 +74,18 @@ class MainActivity : AppCompatActivity() {
                 setShowAsAction(android.view.MenuItem.SHOW_AS_ACTION_ALWAYS)
                 setOnMenuItemClickListener { startActivity(Intent(this@MainActivity, CreditsActivity::class.java)); true }
             }
+            menu.add(getString(R.string.on_demand_update)).apply {
+                setShowAsAction(android.view.MenuItem.SHOW_AS_ACTION_NEVER)
+                isCheckable = true
+                isChecked = store.onDemandUpdate
+                setOnMenuItemClickListener { m ->
+                    store.onDemandUpdate = !store.onDemandUpdate
+                    m.isChecked = store.onDemandUpdate
+                    WidgetUpdater.updateAll(this@MainActivity)
+                    if (store.onDemandUpdate) snack(getString(R.string.on_demand_on))
+                    true
+                }
+            }
             menu.add(getString(R.string.about)).apply {
                 setIcon(icon(R.drawable.ic_info, com.google.android.material.R.attr.colorOnSurface))
                 setShowAsAction(android.view.MenuItem.SHOW_AS_ACTION_ALWAYS)

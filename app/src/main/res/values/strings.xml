@@ -2,6 +2,8 @@
 <resources>
     <string name="app_name">Weblet</string>
     <string name="about">About</string>
+    <string name="on_demand_update">On-demand update action</string>
+    <string name="on_demand_on">On-demand update on: tap a widget 5 times quickly to update it. Plain taps no longer open links.</string>
     <string name="about_text">%1$s\nFile format version %2$d.\n\nWeblet creates home-screen widgets. .weblet files are finalized, immutable packages; .wledit files are editable projects. Widgets may include an optional sandboxed JavaScript script.</string>
     <string name="tab_library">Library</string>
     <string name="tab_projects">Projects</string>

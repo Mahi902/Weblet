@@ -29,7 +29,7 @@ object Highlighter {
         "default", "new", "this", "typeof", "in", "of", "try", "catch", "finally", "throw", "true", "false", "null", "undefined",
     )
     private val api = setOf(
-        "widget", "console", "setText", "setValue", "setColor", "setBackground", "show", "hide", "onTap", "getData", "setInterval",
+        "widget", "console", "setText", "setValue", "setColor", "setBackground", "show", "hide", "onTap", "getData", "setInterval", "onUpdate", "requestUpdate",
         "clearInterval", "setTimeout", "clearTimeout", "getCurrentTime", "getDate", "pad", "save", "load", "remove",
         "onInit", "onRender", "onData", "onDestroy", "Math", "Date", "JSON", "Number", "String", "Array", "Object",
     )

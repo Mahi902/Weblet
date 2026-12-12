@@ -19,6 +19,10 @@ class Store(ctx: Context) {
         if (!t.renameTo(f)) { f.delete(); t.renameTo(f) }
     }
 
+    var onDemandUpdate: Boolean
+        get() = prefs.getBoolean("on_demand_update", false)
+        set(v) { prefs.edit().putBoolean("on_demand_update", v).apply() }
+
     // ---- library (.weblet, immutable)
 
     fun installWeblet(bytes: ByteArray, pkg: LoadedPackage, sourceUrl: String?) {

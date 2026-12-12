@@ -76,6 +76,7 @@ class ScriptEnv(
     val clock: () -> Long = { System.currentTimeMillis() },
     val zone: () -> TimeZone = { TimeZone.getDefault() },
     val storage: KeyValue = MemoryKV(),
+    val requestUpdate: () -> Unit = {},
 )
 
 fun WidgetSpec.elementTypes(): Map<String, String> =
@@ -144,6 +145,7 @@ class ScriptSession(
     private var scope: ScriptableObject? = null
     private val timers = LinkedHashMap<Int, Timer>()
     private val taps = HashMap<String, MutableList<Function>>()
+    private val updates = ArrayList<Function>()
     private var nextId = 1
     private val none = arrayOf<Any?>()
 
@@ -201,6 +203,19 @@ class ScriptSession(
             }
         }
         return ran
+    }
+
+    fun hasUpdateHandlers() = updates.isNotEmpty()
+
+    /** Runs widget.onUpdate handlers (on-demand update). Passes the current data variables. */
+    fun runUpdate(): Boolean {
+        if (halted || updates.isEmpty()) return false
+        for (f in updates.toList()) guarded(ScriptLimits.CALL_MS) { cx ->
+            val o = cx.newObject(scope!!)
+            env.vars().forEach { (k, v) -> ScriptableObject.putProperty(o, k, v) }
+            f.call(cx, scope!!, scope!!, arrayOf<Any?>(o))
+        }
+        return true
     }
 
     /** Tell the script that data variables changed (calls global onData(vars)). */
@@ -337,6 +352,12 @@ class ScriptSession(
             if (taps.values.sumOf { it.size } >= ScriptLimits.MAX_TAPS) throw ScriptRuntime.typeError("onTap: too many tap handlers")
             taps.getOrPut(id) { ArrayList() }.add(f); null
         }
+        def(w, "onUpdate") { a ->
+            val f = callback(a, 0, "onUpdate")
+            if (updates.size >= ScriptLimits.MAX_TAPS) throw ScriptRuntime.typeError("onUpdate: too many handlers")
+            updates.add(f); null
+        }
+        def(w, "requestUpdate") { _ -> env.requestUpdate(); null }
         def(w, "setInterval") { a -> interval(a, "setInterval", true) }
         def(w, "setTimeout") { a -> interval(a, "setTimeout", false) }
         def(w, "clearInterval") { a -> timers.remove(Context.toNumber(arg(a, 0)).toInt()); null }

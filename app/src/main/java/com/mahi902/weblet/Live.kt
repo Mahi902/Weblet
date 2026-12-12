@@ -56,6 +56,7 @@ class ScriptRunner(private val session: ScriptSession, private val onFrame: (Fra
     fun tap(id: String) { h.post { if (!stopped && session.tap(id)) emit(); schedule() } }
     fun data() { h.post { if (!stopped) { session.dataChanged(); emit(); schedule() } } }
     fun refresh() { h.post { if (!stopped) emit() } }
+    fun update(done: () -> Unit) { h.post { try { if (!stopped && session.runUpdate()) emit(); schedule() } finally { done() } } }
 
     private fun step() {
         if (stopped || paused) return
@@ -128,7 +129,7 @@ object LiveWidgets {
 
     private fun startOne(app: Context, id: Int, pkg: LoadedPackage) {
         val l = Live(id, pkg.sha256)
-        val env = ScriptEnv(vars = { currentVars(app, pkg) }, storage = PrefsKV(app, pkg.id))
+        val env = ScriptEnv(vars = { currentVars(app, pkg) }, storage = PrefsKV(app, pkg.id), requestUpdate = { OnDemand.start(app, id) })
         val session = ScriptSession(pkg.spec.script, pkg.spec.elementTypes(), env)
         l.runner = ScriptRunner(session) { f ->
             l.last = f.overrides
@@ -162,6 +163,12 @@ object LiveWidgets {
     fun tap(ctx: Context, widgetId: Int, zone: String = "widget") {
         sync(ctx)
         live[widgetId]?.runner?.tap(zone)
+    }
+
+    fun runUpdate(ctx: Context, widgetId: Int, done: () -> Unit) {
+        sync(ctx)
+        val l = live[widgetId]
+        if (l == null) done() else l.runner.update(done)
     }
 
     fun notifyData() = live.values.forEach { it.runner.data() }
@@ -242,7 +249,12 @@ class TapReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         val id = intent.getIntExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, AppWidgetManager.INVALID_APPWIDGET_ID)
         val zone = intent.getStringExtra("zone")?.takeIf { it in TapZones.ALL } ?: "widget"
-        if (id != AppWidgetManager.INVALID_APPWIDGET_ID) LiveWidgets.tap(context, id, zone)
+        if (id == AppWidgetManager.INVALID_APPWIDGET_ID) return
+        if (Store(context).onDemandUpdate) {
+            val pr = goAsync()
+            OnDemand.tapped(context, id, pr)
+        }
+        LiveWidgets.tap(context, id, zone)
     }
 }
 

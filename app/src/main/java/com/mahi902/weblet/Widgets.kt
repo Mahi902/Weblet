@@ -135,14 +135,17 @@ object WidgetUpdater {
             try {
                 val (w, h) = sizeDp(ctx, mgr, id)
                 val ov = if (scripted) LiveWidgets.overridesFor(id) else null
-                val bmp = renderPackage(ctx, store, pkg, w, h, ctx.resources.displayMetrics.density, ov)
+                val updating = OnDemand.isUpdating(id)
+                val raw = renderPackage(ctx, store, pkg, w, h, ctx.resources.displayMetrics.density, ov)
+                val bmp = if (updating) OnDemand.blur(raw) else raw
                 val vars = pkg.spec.data.vars.associate { it.name to it.default } + (store.loadVars(pkg.id)?.vars ?: emptyMap())
                 rv.setViewVisibility(R.id.widget_msg, View.GONE)
                 rv.setViewVisibility(R.id.widget_image, View.VISIBLE)
+                rv.setViewVisibility(R.id.widget_spinner, if (updating) View.VISIBLE else View.GONE)
                 rv.setImageViewBitmap(R.id.widget_image, bmp)
                 rv.setContentDescription(R.id.widget_image, Renderer.describe(pkg.spec, vars, ov))
                 applyZones(ctx, rv, id, pkg.spec)
-                if (scripted && LiveWidgets.hasWidgetTap(id)) {
+                if ((scripted && LiveWidgets.hasWidgetTap(id)) || store.onDemandUpdate) {
                     val bi = Intent(ctx, TapReceiver::class.java).setAction("com.mahi902.weblet.TAP")
                         .putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id)
                     rv.setOnClickPendingIntent(R.id.widget_root, PendingIntent.getBroadcast(ctx, id, bi, immutable()))
@@ -326,5 +329,71 @@ class WidgetConfigActivity : AppCompatActivity() {
         if (pkg.spec.script.isNotBlank()) LiveService.refresh(this)
         setResult(Activity.RESULT_OK, Intent().putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, widgetId))
         finish()
+    }
+}
+
+/** On-demand update: 5 quick taps on a widget blur it, show a spinner, re-fetch data, run widget.onUpdate, then redraw. */
+object OnDemand {
+    private const val TAPS = 5
+    private const val WINDOW_MS = 2500L
+    private const val MIN_SPIN_MS = 900L
+    private val taps = java.util.concurrent.ConcurrentHashMap<Int, ArrayList<Long>>()
+    private val updating = java.util.concurrent.ConcurrentHashMap.newKeySet<Int>()
+
+    fun isUpdating(id: Int) = id in updating
+
+    fun tapped(ctx: Context, id: Int, pr: BroadcastReceiver.PendingResult) {
+        val now = android.os.SystemClock.elapsedRealtime()
+        val fire = synchronized(taps) {
+            val l = taps.getOrPut(id) { ArrayList() }
+            l.removeAll { now - it > WINDOW_MS }
+            l.add(now)
+            if (l.size >= TAPS) { l.clear(); true } else false
+        }
+        if (fire) run(ctx.applicationContext, id, pr) else pr.finish()
+    }
+
+    /** Used by widget.requestUpdate(); only works while the setting is on. */
+    fun start(ctx: Context, id: Int) {
+        if (Store(ctx).onDemandUpdate) run(ctx.applicationContext, id, null)
+    }
+
+    private fun run(app: Context, id: Int, pr: BroadcastReceiver.PendingResult?) {
+        if (!updating.add(id)) { pr?.finish(); return }
+        Thread {
+            val t0 = android.os.SystemClock.elapsedRealtime()
+            try {
+                val mgr = AppWidgetManager.getInstance(app)
+                WidgetUpdater.update(app, mgr, id)
+                val store = Store(app)
+                val pid = store.boundId(id)
+                val d = pid?.let { store.loadWeblet(it) }?.spec?.data
+                if (pid != null && d != null && d.url.isNotEmpty() && d.vars.isNotEmpty()) {
+                    try { store.saveFetch(pid, Net.fetchVars(d), null) }
+                    catch (e: Exception) { store.saveFetch(pid, null, e.message ?: "Fetch failed") }
+                }
+                val latch = java.util.concurrent.CountDownLatch(1)
+                LiveWidgets.runUpdate(app, id) { latch.countDown() }
+                latch.await(5, TimeUnit.SECONDS)
+                val left = MIN_SPIN_MS - (android.os.SystemClock.elapsedRealtime() - t0)
+                if (left > 0) Thread.sleep(left)
+            } catch (e: Exception) {
+            } finally {
+                updating.remove(id)
+                try { WidgetUpdater.update(app, AppWidgetManager.getInstance(app), id) } catch (e: Exception) {}
+                pr?.finish()
+            }
+        }.start()
+    }
+
+    /** Cheap blur: shrink hard, then scale back up with filtering. */
+    fun blur(src: Bitmap): Bitmap {
+        val w = src.width; val h = src.height
+        val small = Bitmap.createScaledBitmap(src, (w / 12).coerceAtLeast(2), (h / 12).coerceAtLeast(2), true)
+        var out = Bitmap.createScaledBitmap(small, w, h, true)
+        if (!out.isMutable) out = out.copy(Bitmap.Config.ARGB_8888, true)
+        val c = android.graphics.Canvas(out)
+        c.drawColor(0x44000000)
+        return out
     }
 }

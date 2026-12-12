@@ -103,6 +103,9 @@ Content
 Events and timers
   widget.onTap(id, callback)      id is an element ID or "widget" (whole widget).
                                   On the home screen the widget is one tap target, so use "widget" there.
+  widget.onUpdate(fn)             Runs on an on-demand update (tap the widget 5 times quickly; needs the "On-demand update action"
+                                  setting on). Data is re-fetched first; fn receives the fresh data variables.
+  widget.requestUpdate()          Starts an on-demand update from the script (does nothing if the setting is off).
   widget.setInterval(fn, ms)      Repeats. Minimum 100 ms (home screen updates at most about once a second).
   widget.setTimeout(fn, ms)       Runs once.
   widget.clearInterval(id) / clearTimeout(id)
