@@ -202,6 +202,12 @@
     <string name="script_editor">Script editor</string>
     <string name="run">Run</string>
     <string name="stop">Stop</string>
+    <string name="allowed_apps">Allowed apps (package names, comma-separated)</string>
+    <string name="allowed_links">Allowed link types (tel, sms, mailto, geo, spotify…)</string>
+    <string name="info_launch_apps">Can open apps: %s</string>
+    <string name="info_launch_links">Can open link types: %s</string>
+    <string name="launch_blocked">This widget is not allowed to open that</string>
+    <string name="launch_not_found">App not installed, or nothing can open that link</string>
     <string name="test_update">Test update</string>
     <string name="test_notification_tap">Test notification tap</string>
     <string name="examples">Examples</string>

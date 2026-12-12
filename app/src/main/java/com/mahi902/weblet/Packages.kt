@@ -147,7 +147,7 @@ object Packages {
         val sorted = used.toSortedMap()
         sorted.forEach { (n, b) -> files.put(n, sha256(b)) }
         val manifest = JSONObject()
-            .put("format", "weblet").put("formatVersion", FORMAT_VERSION).put("minAppVersion", if (spec.tapZones.isNotEmpty()) 3 else if (spec.script.isNotEmpty()) 2 else 1)
+            .put("format", "weblet").put("formatVersion", FORMAT_VERSION).put("minAppVersion", spec.minApp())
             .put("immutable", true).put("id", id).put("version", version)
             .put("name", spec.name).put("author", spec.author)
             .put("createdAt", createdAt).put("builder", BUILDER_NAME).put("files", files)
@@ -183,7 +183,7 @@ object Packages {
     fun writeWledit(p: Project): ByteArray {
         val used = p.assets.filterKeys { k -> p.spec.elements.any { it.type == "image" && it.asset == k } }.toSortedMap()
         val o = JSONObject()
-            .put("format", "wledit").put("formatVersion", FORMAT_VERSION).put("minAppVersion", if (p.spec.tapZones.isNotEmpty()) 3 else if (p.spec.script.isNotEmpty()) 2 else 1)
+            .put("format", "wledit").put("formatVersion", FORMAT_VERSION).put("minAppVersion", p.spec.minApp())
             .put("projectId", p.projectId).put("widgetId", p.widgetId).put("version", p.version)
             .put("createdAt", p.created).put("modifiedAt", p.modified).put("builder", BUILDER_NAME)
             .put("widget", p.spec.toJson())

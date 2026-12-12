@@ -193,9 +193,12 @@ class ScriptEditorActivity : AppCompatActivity() {
         previewLog.clear(); lastClickKey = ""
         val env = ScriptEnv(vars = { vars }, storage = MemoryKV(),
             requestUpdate = { previewNote("requestUpdate(): runs onUpdate on a real widget when the setting is on"); runner?.update { } },
-            notify = { t, x, snd, u, k ->
-                if (k.isNotEmpty()) lastClickKey = k
-                previewNote("notify: \"$t\" \"$x\"" + (if (snd) " +sound" else "") + (if (u.isNotEmpty()) " tap→$u" else "") + (if (k.isNotEmpty()) " tap→onClick (use Test notification tap)" else ""))
+            launch = s.launch, zoneAreas = s.tapZones.map { it.area }.toSet(),
+            notify = { t, x, o ->
+                if (o.clickKey.isNotEmpty()) lastClickKey = o.clickKey
+                previewNote("notify: \"$t\" \"$x\"" + (if (o.sound) " +sound" else "") + (if (o.url.isNotEmpty()) " tap→${o.url}" else "") +
+                    (if (o.app.isNotEmpty()) " tap→open app ${o.app}" else "") + (if (o.link.isNotEmpty()) " tap→${o.link}" else "") +
+                    (if (o.clickKey.isNotEmpty()) " tap→onClick (use Test notification tap)" else ""))
             },
             playSound = { n -> previewNote("playSound: $n") })
         val session = ScriptSession(src, s.elementTypes(), env)

@@ -42,14 +42,19 @@ class ElementOverride {
     fun copy() = ElementOverride().also { it.text = text; it.color = color; it.visible = visible; it.value = value }
 }
 
+/** What a script asked for in widget.notify. */
+class NotifyOpts(val sound: Boolean = false, val url: String = "", val clickKey: String = "", val app: String = "", val link: String = "")
+
 /** Runtime changes a script made on top of the static widget definition. */
 class Overrides {
+    val taps = HashMap<String, LaunchTarget>()
     val elements = HashMap<String, ElementOverride>()
     var background: String? = null
     fun el(id: String) = elements.getOrPut(id) { ElementOverride() }
     fun copy(): Overrides {
         val o = Overrides()
         o.background = background
+        o.taps.putAll(taps)
         elements.forEach { (k, v) -> o.elements[k] = v.copy() }
         return o
     }
@@ -77,7 +82,9 @@ class ScriptEnv(
     val zone: () -> TimeZone = { TimeZone.getDefault() },
     val storage: KeyValue = MemoryKV(),
     val requestUpdate: () -> Unit = {},
-    val notify: (title: String, text: String, sound: Boolean, url: String, clickKey: String) -> Unit = { _, _, _, _, _ -> },
+    val notify: (title: String, text: String, opts: NotifyOpts) -> Unit = { _, _, _ -> },
+    val launch: Launch = Launch(),
+    val zoneAreas: Set<String> = emptySet(),
     val playSound: (name: String) -> Unit = {},
 )
 
@@ -383,7 +390,31 @@ class ScriptSession(
                     while (clicks.size > 16) clicks.remove(clicks.keys.first())
                 }
             } else if (o != null) sound = Context.toBoolean(o)
-            env.notify(title, body, sound, url, key); null
+            var app = ""; var link = ""
+            if (o is Scriptable) {
+                fun prop2(n: String): Any? = ScriptableObject.getProperty(o, n).takeIf { it !== Scriptable.NOT_FOUND && it !== Undefined.instance }
+                prop2("app")?.let { v -> Context.toString(v).let { if (env.launch.allowsApp(it)) app = it else problem(0, "notify: app '$it' is not listed in the widget's allowed apps (ignored)") } }
+                prop2("link")?.let { v -> Context.toString(v).let { if (env.launch.allowsLink(it)) link = it else problem(0, "notify: link is invalid or its type is not allowed (ignored)") } }
+            }
+            env.notify(title, body, NotifyOpts(sound, url, key, app, link)); null
+        }
+        def(w, "setTapTarget") { a ->
+            val area = text(a, 0, "area")
+            if (area != "widget" && area !in env.zoneAreas) throw ScriptRuntime.typeError("setTapTarget: '$area' is not \"widget\" or one of this widget's tap zones")
+            val t = arg(a, 1)
+            if (t == null || t === Undefined.instance) overrides.taps.remove(area)
+            else {
+                var app = ""; var link = ""
+                if (t is Scriptable) {
+                    ScriptableObject.getProperty(t, "app").takeIf { it !== Scriptable.NOT_FOUND && it !== Undefined.instance }?.let { app = Context.toString(it) }
+                    ScriptableObject.getProperty(t, "link").takeIf { it !== Scriptable.NOT_FOUND && it !== Undefined.instance }?.let { link = Context.toString(it) }
+                } else link = Context.toString(t)
+                if (app.isNotEmpty() && link.isNotEmpty()) throw ScriptRuntime.typeError("setTapTarget: give an app or a link, not both")
+                if (app.isNotEmpty() && !env.launch.allowsApp(app)) throw ScriptRuntime.typeError("setTapTarget: app '$app' is not listed in the widget's allowed apps")
+                if (link.isNotEmpty() && !env.launch.allowsLink(link)) throw ScriptRuntime.typeError("setTapTarget: link is invalid or its type is not allowed (https is always allowed; other types must be declared)")
+                if (app.isEmpty() && link.isEmpty()) overrides.taps.remove(area) else overrides.taps[area] = LaunchTarget(app, link)
+            }
+            dirty = true; null
         }
         def(w, "playSound") { a ->
             val n = if (a.isNotEmpty() && arg(a, 0) !== Undefined.instance) Context.toString(arg(a, 0)) else "notification"

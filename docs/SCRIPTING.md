@@ -40,6 +40,7 @@ Scripts live in the `.wledit` project and are packaged inside the `.weblet` (`wi
 | `widget.onUpdate(fn)` | Runs on an on-demand update (5 quick taps, needs the setting on). Data is re-fetched first; `fn(vars)` gets the fresh variables. |
 | `widget.requestUpdate()` | Starts an on-demand update from the script. No-op while the setting is off. |
 | `widget.notify(title, text, sound)` | Posts a notification (`text`, `sound` optional). See *Notifications and sounds*. |
+| `widget.setTapTarget(zone, target)` | Change what a tap zone (or `"widget"`) opens: `{app}`, `{link}`, an https string, or `null` to clear. Must be declared in `launch`. |
 | `widget.playSound(name)` | `"notification"` (default), `"alarm"`, `"ringtone"`. |
 | `widget.getData(name)` | Current value (string) of a data variable, or `undefined`. |
 | `widget.setInterval(fn, ms)` | Repeat; returns an id. Minimum 100 ms. |
@@ -158,6 +159,7 @@ widget.notify("Build finished", "All green", {
   change the widget, save state or start an update. It works while the widget is on the home screen with its script running.
   If the script is no longer running when the notification is tapped, Weblet opens the `url` instead (or the app if there is none).
 - `url` must be `https://`; anything else is ignored with a script warning.
+- `app: "com.pkg"` opens an installed app and `link: "tel:+1555"` opens a deep link, if declared in the widget's `launch` (see below); undeclared ones are ignored with a warning. Order of precedence on tap: `onClick`, then `app`/`link`, then `url`.
 - With no options a tap just opens Weblet, as before. Up to 16 pending `onClick` handlers are kept per widget (oldest dropped).
 
 ### Limits
@@ -192,3 +194,25 @@ still work), because every tap counts toward the 5.
 
 `widget.getData(name)` and `onData(vars)` read the variables declared in the widget's `data.vars`; they work the same way
 for scheduled refreshes, the manual *Refresh* action and on-demand updates.
+
+## Opening apps and links
+
+Declare what the widget may open in the editor (**Allowed apps**, **Allowed link types**) or in `launch` (see FORMAT.md), then
+use it from tap zones or scripts:
+
+```js
+// Tap zone "left" opens Spotify; "right" calls a number the script builds
+widget.setTapTarget("left", { app: "com.spotify.music" });
+widget.setTapTarget("right", { link: "tel:" + widget.load("number", "+15551234") });
+widget.setTapTarget("right", null);               // clear it again
+
+widget.notify("Missed call", "Tap to call back", { link: "tel:+15551234" });
+```
+
+- The new target is used the next time the widget is drawn (a moment after the script runs); taps are handled by Android
+  directly, so it works even while the screen is locked-and-woken, without any script running at tap time.
+- Calling a target that is not declared raises a script error (`setTapTarget`) or a warning (`notify`).
+- If the "On-demand update action" setting is on, taps on the whole widget are counted instead of opening a `"widget"` target (zones still open theirs).
+- There is no `widget.openApp()` called from a tap handler: Android blocks apps from starting other apps from the background, so targets are
+  attached to the tap itself, which is the reliable way.
+- In the editor preview, `setTapTarget` is accepted but nothing opens; `widget.notify` logs what it would open.

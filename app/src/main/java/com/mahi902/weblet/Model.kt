@@ -9,8 +9,8 @@ import java.util.Locale
 import java.util.TimeZone
 
 const val FORMAT_VERSION = 1
-const val APP_VERSION_CODE = 3
-const val BUILDER_NAME = "Weblet 1.8.1"
+const val APP_VERSION_CODE = 4
+const val BUILDER_NAME = "Weblet 1.9.0"
 
 class ValidationException(val problems: List<String>) : Exception(problems.joinToString("; ")) {
     constructor(problem: String) : this(listOf(problem))
@@ -77,7 +77,44 @@ class Element(
 
 /** One tappable region of the home-screen widget. [area] is left|center|right, top|bottom or topleft|topright|bottomleft|bottomright;
  *  [url] (https) opens a link, empty means the script handles it with widget.onTap(area, fn). */
-class TapZone(var area: String, var url: String = "")
+class TapZone(var area: String, var url: String = "", var app: String = "", var link: String = "")
+
+/** A place a tap can go: an installed app (package name) or a link such as tel:… or https://… . */
+class LaunchTarget(val app: String = "", val link: String = "")
+
+/** What a widget declares it may open: app package names and link schemes (https is always allowed). */
+class Launch(val apps: MutableList<String> = mutableListOf(), val schemes: MutableList<String> = mutableListOf()) {
+    fun isEmpty() = apps.isEmpty() && schemes.isEmpty()
+    fun allowsApp(pkg: String) = pkg in apps
+    fun allowsLink(link: String): Boolean {
+        if (!Launching.validLink(link)) return false
+        val s = Launching.scheme(link) ?: return false
+        return s == "https" || s in schemes
+    }
+}
+
+object Launching {
+    const val MAX_APPS = 10
+    const val MAX_SCHEMES = 10
+    val appRx = Regex("^[A-Za-z][A-Za-z0-9_]*(\\.[A-Za-z0-9_]+)+$")
+    val schemeRx = Regex("^[a-z][a-z0-9+.-]{1,30}$")
+    /** Schemes that can run code, read files or hand control to arbitrary components; never allowed. */
+    val BLOCKED = setOf("intent", "javascript", "file", "content", "data", "android-app", "about", "blob", "view-source", "http", "ftp", "vbscript", "weblet")
+
+    fun scheme(link: String): String? {
+        val i = link.indexOf(':')
+        if (i < 2) return null
+        val s = link.substring(0, i).lowercase()
+        return if (schemeRx.matches(s)) s else null
+    }
+
+    fun validLink(link: String): Boolean {
+        if (link.isEmpty() || link.length > 2000 || link.any { it.isWhitespace() || it.isISOControl() }) return false
+        val s = scheme(link) ?: return false
+        if (s in BLOCKED) return false
+        return if (s == "https") Validation.isHttps(link) else true
+    }
+}
 
 object TapZones {
     val FAMILIES = listOf(
@@ -88,12 +125,23 @@ object TapZones {
     const val MAX = 4
 
     /** "left=script; right=https://example.com" <-> zones (editor text form). */
-    fun format(z: List<TapZone>) = z.joinToString("; ") { it.area + "=" + it.url.ifEmpty { "script" } }
+    fun format(z: List<TapZone>) = z.joinToString("; ") {
+        it.area + "=" + when {
+            it.app.isNotEmpty() -> "app:" + it.app
+            it.link.isNotEmpty() -> it.link
+            else -> it.url.ifEmpty { "script" }
+        }
+    }
     fun parse(t: String): List<TapZone> = t.split(';', '\n').map { it.trim() }.filter { it.isNotEmpty() }.map {
         val i = it.indexOf('=')
         val a = (if (i < 0) it else it.substring(0, i)).trim().lowercase()
         val u = if (i < 0) "" else it.substring(i + 1).trim()
-        TapZone(a, if (u.equals("script", true)) "" else u)
+        when {
+            u.equals("script", true) || u.isEmpty() -> TapZone(a)
+            u.startsWith("app:", true) -> TapZone(a, app = u.substring(4).trim())
+            u.startsWith("https:", true) -> TapZone(a, url = u)
+            else -> TapZone(a, link = u)
+        }
     }
 }
 
@@ -117,7 +165,11 @@ class WidgetSpec(
     var tapUrl: String = "",
     var script: String = "",
     val tapZones: MutableList<TapZone> = mutableListOf(),
+    val launch: Launch = Launch(),
 )
+
+/** Lowest format feature level that can express this widget (see FORMAT.md). */
+fun WidgetSpec.minApp(): Int = if (!launch.isEmpty() || tapZones.any { it.app.isNotEmpty() || it.link.isNotEmpty() }) 4 else if (tapZones.isNotEmpty()) 3 else if (script.isNotEmpty()) 2 else 1
 
 // ---------------------------------------------------------------- JSON
 
@@ -164,7 +216,11 @@ fun WidgetSpec.toJson(): JSONObject {
     o.put("data", JSONObject().put("url", data.url).put("refreshMinutes", data.refreshMinutes).put("vars", vars))
     o.put("tapUrl", tapUrl)
     if (script.isNotEmpty()) o.put("script", script)
-    if (tapZones.isNotEmpty()) o.put("tapZones", JSONArray().also { a -> tapZones.forEach { a.put(JSONObject().put("area", it.area).put("url", it.url)) } })
+    if (tapZones.isNotEmpty()) o.put("tapZones", JSONArray().also { a -> tapZones.forEach { a.put(JSONObject().put("area", it.area).put("url", it.url).also { j ->
+        if (it.app.isNotEmpty()) j.put("app", it.app)
+        if (it.link.isNotEmpty()) j.put("link", it.link)
+    }) } })
+    if (!launch.isEmpty()) o.put("launch", JSONObject().put("apps", JSONArray(launch.apps)).put("schemes", JSONArray(launch.schemes)))
     return o
 }
 
@@ -215,7 +271,11 @@ fun parseWidget(o: JSONObject): WidgetSpec {
         val tz = o.optJSONArray("tapZones")
         if (tz != null) for (i in 0 until tz.length()) {
             val z = tz.getJSONObject(i)
-            spec.tapZones += TapZone(z.getString("area"), z.optString("url", ""))
+            spec.tapZones += TapZone(z.getString("area"), z.optString("url", ""), z.optString("app", ""), z.optString("link", ""))
+        }
+        o.optJSONObject("launch")?.let { l ->
+            l.optJSONArray("apps")?.let { a -> for (i in 0 until a.length()) spec.launch.apps += a.getString(i) }
+            l.optJSONArray("schemes")?.let { a -> for (i in 0 until a.length()) spec.launch.schemes += a.getString(i) }
         }
         val d = o.optJSONObject("data")
         if (d != null) {
@@ -289,8 +349,17 @@ object Validation {
             else if (TapZones.FAMILIES.none { f -> areas.all { it in f } }) p += "Tap zones must come from one layout: left/center/right, top/bottom or the four corners"
             s.tapZones.forEach { z ->
                 if (z.url.isNotEmpty() && !isHttps(z.url)) p += "Tap zone '${z.area}': URL must be a valid https:// address"
-                if (z.url.isEmpty() && s.script.isBlank()) p += "Tap zone '${z.area}': needs a link, or a script that handles it"
+                if (listOf(z.url, z.app, z.link).count { it.isNotEmpty() } > 1) p += "Tap zone '${z.area}': use only one of url, app or link"
+                if (z.app.isNotEmpty() && z.app !in s.launch.apps) p += "Tap zone '${z.area}': app '${z.app}' must be listed in Allowed apps"
+                if (z.link.isNotEmpty() && !s.launch.allowsLink(z.link)) p += "Tap zone '${z.area}': link must be a valid https:// address or use an allowed link type"
+                if (z.url.isEmpty() && z.app.isEmpty() && z.link.isEmpty() && s.script.isBlank()) p += "Tap zone '${z.area}': needs a link, an app, or a script that handles it"
             }
+        }
+        if (s.launch.apps.size > Launching.MAX_APPS) p += "At most ${Launching.MAX_APPS} allowed apps"
+        if (s.launch.schemes.size > Launching.MAX_SCHEMES) p += "At most ${Launching.MAX_SCHEMES} allowed link types"
+        s.launch.apps.forEach { if (!Launching.appRx.matches(it)) p += "Allowed app '$it' is not a package name like com.example.app" }
+        s.launch.schemes.forEach {
+            if (!Launching.schemeRx.matches(it) || it in Launching.BLOCKED) p += "Allowed link type '$it' is not permitted (use e.g. tel, sms, mailto, geo, spotify)"
         }
         if (s.script.length > Limits.MAX_SCRIPT) p += "Script is too long (max ${Limits.MAX_SCRIPT} characters)"
         val ids = s.elements.map { it.id }.filter { it.isNotEmpty() }

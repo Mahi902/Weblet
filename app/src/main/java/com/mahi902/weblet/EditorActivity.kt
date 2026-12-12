@@ -33,6 +33,8 @@ import java.util.UUID
 import kotlin.math.min
 
 /** Editor for .wledit projects: live preview, elements, data source, export to .weblet / .wledit. */
+private fun splitList(t: String) = t.split(',', ';', ' ', '\n').map { it.trim() }.filter { it.isNotEmpty() }.distinct()
+
 class EditorActivity : AppCompatActivity() {
     companion object { const val EXTRA_ID = "projectId" }
 
@@ -228,9 +230,20 @@ class EditorActivity : AppCompatActivity() {
         c.addView(field(getString(R.string.tap_zones), TapZones.format(s.tapZones), InputType.TYPE_CLASS_TEXT,
             validator = { t ->
                 val z = TapZones.parse(t)
-                val bad = z.firstOrNull { it.area !in TapZones.ALL || (it.url.isNotEmpty() && !Validation.isHttps(it.url)) }
-                if (bad != null) "Use e.g. left=script; right=https://… (areas: ${TapZones.ALL.joinToString()})" else null
+                val bad = z.firstOrNull {
+                    it.area !in TapZones.ALL || (it.url.isNotEmpty() && !Validation.isHttps(it.url)) ||
+                        (it.app.isNotEmpty() && !Launching.appRx.matches(it.app)) || (it.link.isNotEmpty() && !Launching.validLink(it.link))
+                }
+                if (bad != null) "Use e.g. left=script; right=https://…; center=app:com.spotify.music; top=tel:+123 (areas: ${TapZones.ALL.joinToString()})" else null
             }) { s.tapZones.clear(); s.tapZones.addAll(TapZones.parse(it)) })
+        c.addView(field(getString(R.string.allowed_apps), s.launch.apps.joinToString(", "), InputType.TYPE_CLASS_TEXT,
+            validator = { t -> val l = splitList(t); if (l.size > Launching.MAX_APPS || l.any { !Launching.appRx.matches(it) }) "Package names like com.spotify.music, comma-separated (max ${Launching.MAX_APPS})" else null }) {
+            s.launch.apps.clear(); s.launch.apps.addAll(splitList(it))
+        })
+        c.addView(field(getString(R.string.allowed_links), s.launch.schemes.joinToString(", "), InputType.TYPE_CLASS_TEXT,
+            validator = { t -> val l = splitList(t).map { it.lowercase() }; if (l.size > Launching.MAX_SCHEMES || l.any { !Launching.schemeRx.matches(it) || it in Launching.BLOCKED }) "Link types like tel, sms, mailto, geo, spotify (https is always allowed)" else null }) {
+            s.launch.schemes.clear(); s.launch.schemes.addAll(splitList(it).map { x -> x.lowercase() })
+        })
         setContentView(root)
     }
 

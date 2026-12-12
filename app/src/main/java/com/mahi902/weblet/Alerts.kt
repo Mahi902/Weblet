@@ -26,7 +26,8 @@ object WidgetAlerts {
     private fun budget(id: String) = budgets.getOrPut(id) { Budget() }
 
     @Synchronized
-    fun notify(ctx: Context, pkg: LoadedPackage, title: String, text: String, sound: Boolean, url: String = "", clickKey: String = "") {
+    fun notify(ctx: Context, pkg: LoadedPackage, title: String, text: String, o: NotifyOpts) {
+        val sound = o.sound; val url = o.url; val clickKey = o.clickKey
         if (!Store(ctx).widgetAlerts) return
         val b = budget(pkg.id)
         val now = SystemClock.elapsedRealtime()
@@ -43,6 +44,9 @@ object WidgetAlerts {
             clickKey.isNotEmpty() -> Intent(ctx, NotificationActionActivity::class.java)
                 .setData(android.net.Uri.parse("weblet://notification/${pkg.id}/$clickKey"))
                 .putExtra("pkg", pkg.id).putExtra("key", clickKey).putExtra("url", url)
+            o.app.isNotEmpty() || o.link.isNotEmpty() -> Intent(ctx, LaunchActivity::class.java)
+                .setData(android.net.Uri.parse("weblet://launch/${pkg.id}/n"))
+                .putExtra("pkg", pkg.id).putExtra("app", o.app).putExtra("link", o.link)
             url.isNotEmpty() -> Intent(Intent.ACTION_VIEW, android.net.Uri.parse(url))
             else -> Intent(ctx, MainActivity::class.java)
         }.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
@@ -94,6 +98,33 @@ class NotificationActionActivity : android.app.Activity() {
             val fallback = if (url.isNotEmpty() && Validation.isHttps(url)) Intent(Intent.ACTION_VIEW, android.net.Uri.parse(url))
             else Intent(this, MainActivity::class.java)
             try { startActivity(fallback.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } catch (e: Exception) { }
+        }
+        finish()
+    }
+}
+
+/**
+ * Opens an app or link for a widget tap or notification tap. It has no screen. Whatever started it, the target is checked
+ * again here against what the installed widget declared (launch.apps / launch.schemes), so nothing undeclared can open.
+ */
+class LaunchActivity : android.app.Activity() {
+    override fun onCreate(savedInstanceState: android.os.Bundle?) {
+        super.onCreate(savedInstanceState)
+        val spec = intent.getStringExtra("pkg")?.let { Store(this).loadWeblet(it)?.spec }
+        val app = intent.getStringExtra("app") ?: ""
+        val link = intent.getStringExtra("link") ?: ""
+        try {
+            val i = when {
+                spec == null -> null
+                app.isNotEmpty() && spec.launch.allowsApp(app) ->
+                    Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER).setPackage(app)
+                link.isNotEmpty() && spec.launch.allowsLink(link) -> Intent(Intent.ACTION_VIEW, android.net.Uri.parse(link))
+                else -> null
+            }
+            if (i == null) android.widget.Toast.makeText(this, R.string.launch_blocked, android.widget.Toast.LENGTH_SHORT).show()
+            else startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        } catch (e: Exception) {
+            android.widget.Toast.makeText(this, R.string.launch_not_found, android.widget.Toast.LENGTH_SHORT).show()
         }
         finish()
     }

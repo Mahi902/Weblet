@@ -463,6 +463,8 @@ class MainActivity : AppCompatActivity() {
         else getString(R.string.info_no_network)
         if (spec.tapUrl.isNotEmpty()) lines += getString(R.string.info_tap, spec.tapUrl)
         if (spec.tapZones.isNotEmpty()) lines += "Tap zones: " + TapZones.format(spec.tapZones)
+        if (spec.launch.apps.isNotEmpty()) lines += getString(R.string.info_launch_apps, spec.launch.apps.joinToString(", "))
+        if (spec.launch.schemes.isNotEmpty()) lines += getString(R.string.info_launch_links, spec.launch.schemes.joinToString(", "))
         if (bytes != null && installed != null) lines += getString(R.string.info_replace, installed.version)
         if (bytes == null) {
             val c = store.loadVars(pkg.id)

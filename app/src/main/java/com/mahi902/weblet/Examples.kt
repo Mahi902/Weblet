@@ -110,6 +110,10 @@ Events and timers
                                   Tapping opens the https url, or runs onClick inside the widget's script (silently);
                                   with no opts a tap opens Weblet. Limited to 1 per 10 s and 20 per hour per widget;
                                   needs "Allow widget notifications and sounds". In the editor preview it only logs here.
+                                  opts also accepts app: "com.pkg" or link: "tel:+1…" (must be declared in Allowed apps / link types).
+  widget.setTapTarget(zone, target)  Change what a tap zone (or "widget") opens at runtime: { app: "com.spotify.music" },
+                                  { link: "tel:+15551234" } or an https string; null clears it. Targets must be declared in the
+                                  widget's Allowed apps / Allowed link types (https is always allowed), else an error is raised.
   widget.playSound(name)          Plays a short sound: "notification" (default), "alarm" or "ringtone". 1 per 3 s.
   widget.onUpdate(fn)             Runs on an on-demand update (tap the widget 5 times quickly; needs the "On-demand update action"
                                   setting on). Data is re-fetched first; fn receives the fresh data variables.

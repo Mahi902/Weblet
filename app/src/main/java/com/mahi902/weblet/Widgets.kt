@@ -88,7 +88,13 @@ object WidgetUpdater {
     )
 
     /** Transparent tap regions over the image; each gets its own PendingIntent (a link, or a broadcast to the script). */
-    private fun applyZones(ctx: Context, rv: RemoteViews, id: Int, spec: WidgetSpec) {
+    private fun launchIntent(ctx: Context, id: Int, pkgId: String, area: String, t: LaunchTarget, code: Int): PendingIntent {
+        val li = Intent(ctx, LaunchActivity::class.java).setData(Uri.parse("weblet://launch/$id/$area"))
+            .putExtra("pkg", pkgId).putExtra("app", t.app).putExtra("link", t.link).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        return PendingIntent.getActivity(ctx, code, li, immutable())
+    }
+
+    private fun applyZones(ctx: Context, rv: RemoteViews, id: Int, spec: WidgetSpec, pkgId: String, ov: Overrides?) {
         val zones = spec.tapZones
         for (c in listOf(R.id.zones_row, R.id.zones_col, R.id.zones_quad)) rv.setViewVisibility(c, View.GONE)
         if (zones.isEmpty()) return
@@ -102,7 +108,10 @@ object WidgetUpdater {
         rv.setViewVisibility(R.id.zone_center, if ("center" in areas) View.VISIBLE else View.GONE)
         zones.forEachIndexed { i, z ->
             val view = ZONE_VIEWS[z.area] ?: return@forEachIndexed
-            val pi = if (Validation.isHttps(z.url)) {
+            val target = ov?.taps?.get(z.area) ?: if (z.app.isNotEmpty() || z.link.isNotEmpty()) LaunchTarget(z.app, z.link) else null
+            val pi = if (target != null) {
+                launchIntent(ctx, id, pkgId, z.area, target, id * 10 + i + 1)
+            } else if (Validation.isHttps(z.url)) {
                 val view = Intent(Intent.ACTION_VIEW, Uri.parse(z.url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                 PendingIntent.getActivity(ctx, id * 10 + i + 1, view, immutable())
             } else {
@@ -144,11 +153,17 @@ object WidgetUpdater {
                 rv.setViewVisibility(R.id.widget_spinner, if (updating) View.VISIBLE else View.GONE)
                 rv.setImageViewBitmap(R.id.widget_image, bmp)
                 rv.setContentDescription(R.id.widget_image, Renderer.describe(pkg.spec, vars, ov))
-                applyZones(ctx, rv, id, pkg.spec)
-                if ((scripted && LiveWidgets.hasWidgetTap(id)) || store.onDemandUpdate) {
+                applyZones(ctx, rv, id, pkg.spec, pkg.id, ov)
+                val rootTarget = ov?.taps?.get("widget")
+                if ((scripted && LiveWidgets.hasWidgetTap(id) && rootTarget == null) || store.onDemandUpdate) {
                     val bi = Intent(ctx, TapReceiver::class.java).setAction("com.mahi902.weblet.TAP")
                         .putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id)
                     rv.setOnClickPendingIntent(R.id.widget_root, PendingIntent.getBroadcast(ctx, id, bi, immutable()))
+                    mgr.updateAppWidget(id, rv)
+                    return
+                }
+                if (rootTarget != null) {
+                    rv.setOnClickPendingIntent(R.id.widget_root, launchIntent(ctx, id, pkg.id, "widget", rootTarget, id))
                     mgr.updateAppWidget(id, rv)
                     return
                 }

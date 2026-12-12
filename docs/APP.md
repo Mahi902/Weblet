@@ -44,6 +44,12 @@ Open it from the main screen's ⋮ menu.
 - **Refresh widget data on Wi-Fi only** (off by default).
 - **Clear downloaded update**, **Reset settings** (restores all of the above to their defaults).
 
+## Opening apps and links from a widget
+
+Widgets can open installed apps and deep links (call, text, email, map, Spotify, WhatsApp…) from tap zones, scripts and
+notification taps, but only those they declare under **Allowed apps** and **Allowed link types** in the editor. The import
+preview lists them. Details and security: [FORMAT.md](FORMAT.md#opening-apps-and-links), API: [SCRIPTING.md](SCRIPTING.md#opening-apps-and-links).
+
 ## Refreshing data
 
 - Intervals of 15 minutes or more run through WorkManager (battery-aware, may be deferred in Doze).

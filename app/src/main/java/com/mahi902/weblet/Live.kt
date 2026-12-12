@@ -131,7 +131,8 @@ object LiveWidgets {
     private fun startOne(app: Context, id: Int, pkg: LoadedPackage) {
         val l = Live(id, pkg.sha256, pkg.id)
         val env = ScriptEnv(vars = { currentVars(app, pkg) }, storage = PrefsKV(app, pkg.id), requestUpdate = { OnDemand.start(app, id) },
-            notify = { t, x, s, u, k -> WidgetAlerts.notify(app, pkg, t, x, s, u, k) }, playSound = { n -> WidgetAlerts.sound(app, pkg, n) })
+            notify = { t, x, o -> WidgetAlerts.notify(app, pkg, t, x, o) },
+            launch = pkg.spec.launch, zoneAreas = pkg.spec.tapZones.map { it.area }.toSet(), playSound = { n -> WidgetAlerts.sound(app, pkg, n) })
         val session = ScriptSession(pkg.spec.script, pkg.spec.elementTypes(), env)
         l.runner = ScriptRunner(session) { f ->
             l.last = f.overrides

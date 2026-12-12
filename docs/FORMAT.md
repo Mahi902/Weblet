@@ -43,8 +43,14 @@ Both formats carry the same `widget` object (in `widget.json` for `.weblet`, ins
   "script": "widget.setText('time', 'hi');",  // optional JavaScript, ≤ 20,000 chars, see SCRIPTING.md
   "tapZones": [                          // optional: separate tap regions on the home screen
     { "area": "left",  "url": "https://example.com/play" },   // https link opened on tap
+    { "area": "center", "app": "com.spotify.music" },         // opens an installed app (must be in launch.apps)
+    { "area": "top",   "link": "tel:+15551234" },             // opens a deep link (scheme must be in launch.schemes)
     { "area": "right", "url": "" }                           // empty = handled by the script: widget.onTap("right", fn)
-  ]
+  ],
+  "launch": {                            // optional: everything this widget may open besides https links
+    "apps": ["com.spotify.music"],       // ≤ 10 package names
+    "schemes": ["tel", "sms", "spotify"] // ≤ 10 link types; https is always allowed
+  }
 }
 ```
 
@@ -67,6 +73,7 @@ Both formats carry the same `widget` object (in `widget.json` for `.weblet`, ins
 | `tapUrl` | string | no | `https://` or `""` |
 | `script` | string | no | ≤ 20,000 chars |
 | `tapZones[]` | array | no | see *Tap zones* |
+| `launch.apps[]`, `launch.schemes[]` | arrays | no | see *Opening apps and links* |
 
 Rules: variable names `[A-Za-z][A-Za-z0-9_]{0,31}`; paths are dot-separated keys / array indexes
 (`items.0.title`); every `{{var}}` used in text must be declared in `data.vars`. Only scalar JSON values
@@ -176,7 +183,7 @@ meaning (Weblet writes fixed 1980 timestamps so the same project always produces
 {
   "format": "wledit",                  // must be exactly "wledit"
   "formatVersion": 1,                  // schema version; higher than the app supports → "needs a newer version"
-  "minAppVersion": 1,                  // 1 plain, 2 has a script, 3 has tapZones (set automatically)
+  "minAppVersion": 1,                  // 1 plain, 2 script, 3 tapZones, 4 launch/app/link targets (set automatically)
   "projectId": "6f0c1d2e-....-uuid",   // identifies the local project; regenerated when opened from a file
   "widgetId": "my-widget",             // becomes the .weblet id on export: ^[a-z0-9][a-z0-9._-]{0,63}$
   "version": "1.0.0",                  // MAJOR.MINOR.PATCH (digits, ≤ 4 each); becomes the .weblet version
@@ -267,6 +274,29 @@ All areas must come from one layout: `left`/`right`, `left`/`center`/`right`, `t
 is handled with `widget.onTap(area, fn)`. A tap outside any declared zone uses the widget's `tapUrl` / `"widget"` handler.
 Files with tap zones declare `minAppVersion: 3`.
 
+## Opening apps and links
+
+A tap zone, a notification tap, or a script can open an **installed app** or a **deep link** (for example `tel:`, `sms:`,
+`mailto:`, `geo:`, `spotify:`), but only what the widget **declares** in `launch`:
+
+```json
+"launch": { "apps": ["com.spotify.music", "com.whatsapp"], "schemes": ["tel", "sms", "whatsapp"] }
+```
+
+- `apps`: Android package names (`^[A-Za-z][A-Za-z0-9_]*(\.[A-Za-z0-9_]+)+$`, ≤ 10).
+- `schemes`: lower-case link types (`^[a-z][a-z0-9+.-]{1,30}$`, ≤ 10). **https** never needs declaring; plain `http`
+  and the code-capable types `intent`, `javascript`, `file`, `content`, `data`, `android-app`, `about`, `blob`, `view-source`,
+  `ftp`, `vbscript`, `weblet` are **never** allowed, even if declared.
+- A tap zone has at most one of `url` (https), `app` or `link`; with none it needs a script (`widget.onTap`).
+- Declared apps/schemes appear in the import preview ("Can open apps: …"), like the data host does.
+- **Dynamic**: scripts fill in the details with `widget.setTapTarget(zone, { app } | { link } | "https://…")` and
+  `widget.notify(…, { app } | { link })` (a phone number, a search text, a chat id…), still limited to what is declared.
+- **Enforced twice**: when the script sets a target (undeclared → script error) and again at tap time inside the app, against
+  the installed widget's declaration, so a tampered intent cannot open anything undeclared.
+- If the app isn't installed or nothing handles the link, a short message is shown instead.
+- Android only lets apps launch from a tap, so nothing opens in the background.
+- Files that use `launch` or zone `app`/`link` declare `minAppVersion: 4`.
+
 ## Scripts
 
 `script` is optional. Files with a script declare `minAppVersion: 2` (older app versions refuse them with a clear
@@ -280,7 +310,7 @@ it unchanged. See [SCRIPTING.md](SCRIPTING.md).
   clear "needs a newer version" message. Version 1 is the only version today; future versions must stay
   readable or bump this number.
 - `minAppVersion` is a *format feature level*, not the app's version number: `1` plain widget, `2` has a `script`,
-  `3` has `tapZones`. Weblet writes the lowest level that fits and refuses files above what it understands.
+  `3` has `tapZones`, `4` uses `launch` or zone `app`/`link`. Weblet writes the lowest level that fits and refuses files above what it understands.
 - Additive, optional fields can be introduced within a format version; unknown fields are ignored on read,
   unknown *element types* are rejected so a widget never renders partially.
 
