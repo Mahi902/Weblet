@@ -2,6 +2,24 @@
 <resources>
     <string name="app_name">Weblet</string>
     <string name="about">About</string>
+    <string name="settings">Settings</string>
+    <string name="settings_widgets">Widget updates</string>
+    <string name="settings_app">App updates</string>
+    <string name="settings_other">Other</string>
+    <string name="auto_widget_updates">Auto-update widgets</string>
+    <string name="auto_widget_updates_hint">Re-downloads widgets you imported from a link and installs newer versions. How often:</string>
+    <string name="update_check_freq">Check for app updates</string>
+    <string name="update_wifi_only">Only download over Wi-Fi / unmetered</string>
+    <string name="update_notifications">Notify me about updates</string>
+    <string name="on_demand_hint">Tap a widget 5 times quickly to refresh it. Plain taps then no longer open links.</string>
+    <string name="data_wifi_only">Refresh widget data on Wi-Fi only</string>
+    <string name="data_wifi_only_hint">Saves mobile data; widgets keep their last values until Wi-Fi is back.</string>
+    <string name="clear_update_cache">Clear downloaded update</string>
+    <string name="cleared">Cleared</string>
+    <string name="reset_settings">Reset settings</string>
+    <string name="reset_settings_msg">Put every setting back to its default?</string>
+    <string name="settings_version">Weblet %1$s (build %2$d)</string>
+    <string name="widgets_updated_title">%1$d widget(s) updated</string>
     <string name="check_updates">Check for updates</string>
     <string name="auto_update">Auto-download updates (Wi-Fi)</string>
     <string name="update_channel">App updates</string>
