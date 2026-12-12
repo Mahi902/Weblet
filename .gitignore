@@ -10,3 +10,6 @@
 .cxx/
 *.keystore
 *.jks
+
+# Fixed public signing key so every build installs over the last one (see docs/DISTRIBUTION.md)
+!app/weblet-debug.keystore

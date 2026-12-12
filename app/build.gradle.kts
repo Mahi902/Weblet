@@ -15,7 +15,21 @@ android {
         versionName = "1.1.0"
     }
 
+    // One fixed key for every build so each new APK installs over the previous one (CI would otherwise
+    // generate a random debug key per run). This is a public, non-secret key; see docs/DISTRIBUTION.md.
+    signingConfigs {
+        create("shared") {
+            storeFile = file(System.getenv("SIGNING_KEYSTORE") ?: "weblet-debug.keystore")
+            storePassword = System.getenv("SIGNING_STORE_PASSWORD") ?: "android"
+            keyAlias = System.getenv("SIGNING_KEY_ALIAS") ?: "weblet"
+            keyPassword = System.getenv("SIGNING_KEY_PASSWORD") ?: "android"
+        }
+    }
+
     buildTypes {
+        debug {
+            signingConfig = signingConfigs.getByName("shared")
+        }
         release {
             isMinifyEnabled = true
             isShrinkResources = true

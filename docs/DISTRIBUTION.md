@@ -28,3 +28,12 @@ URL — package contents are readable by every user.
 - [ ] Defaults make sense offline (that is what users see first)
 - [ ] Text readable at the smallest size you expect; widgets are clipped, not scrolled
 - [ ] `.wledit` backed up
+
+## Downloads and signing
+
+Every push to `main` publishes `Weblet.apk` to the `latest` release, so users can install directly from
+the website (`index.html`) without building anything. All builds are signed with the fixed key in
+`app/weblet-debug.keystore` (password `android`) so a new build installs over the previous one. The key is
+public by design, so treat Weblet.apk as "installed from a trusted URL" rather than store-grade signed. To
+sign with a private key instead, set the `SIGNING_KEYSTORE`, `SIGNING_STORE_PASSWORD`, `SIGNING_KEY_ALIAS`
+and `SIGNING_KEY_PASSWORD` environment variables in CI.

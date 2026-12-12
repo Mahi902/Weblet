@@ -6,6 +6,9 @@ on:
   pull_request:
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   build:
     runs-on: ubuntu-24.04
@@ -37,3 +40,19 @@ jobs:
           name: weblet-debug-apk
           path: app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
+
+      # Publish the APK itself (not a zip) at a stable URL:
+      # https://github.com/Mahi902/Weblet/releases/latest/download/Weblet.apk
+      - name: Publish release
+        if: github.event_name != 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp app/build/outputs/apk/debug/app-debug.apk Weblet.apk
+          sha256sum Weblet.apk > Weblet.apk.sha256
+          VER=$(grep -oP 'versionName = "\K[^"]+' app/build.gradle.kts)
+          gh release delete latest --yes --cleanup-tag || true
+          gh release create latest Weblet.apk Weblet.apk.sha256 \
+            --target "$GITHUB_SHA" --latest \
+            --title "Weblet $VER (latest build)" \
+            --notes "Weblet $VER, built from ${GITHUB_SHA::7}. Download Weblet.apk and open it on your Android device."
