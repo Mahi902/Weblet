@@ -6,6 +6,7 @@ class WebletApp : Application() {
     override fun onCreate() {
         super.onCreate()
         Symbols.init(this)
+        Fonts.init(this)
         Updater.schedule(this)
         scheduleWidgetUpdates(this)
     }

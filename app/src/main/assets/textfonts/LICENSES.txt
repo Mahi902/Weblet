@@ -1,0 +1,5 @@
+Bundled text fonts, from the Google Fonts project (github.com/google/fonts):
+SIL Open Font License 1.1: Lobster, Pacifico, Bebas Neue, Anton, Playfair Display, Lora, Montserrat, Poppins, Raleway,
+Comfortaa, Dancing Script, Caveat, Righteous, Orbitron, Press Start 2P, Abril Fatface, Quicksand, Space Mono.
+Apache License 2.0: Permanent Marker, Special Elite.
+Each font belongs to its authors; see the Google Fonts repository for copyright notices and full licence text.

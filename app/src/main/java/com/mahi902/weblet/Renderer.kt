@@ -122,7 +122,7 @@ object Renderer {
                         val p = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
                             textSize = d(el.textSize.toFloat())
                             color = parse(o?.color ?: el.color.ifEmpty { st.textColor }, Color.WHITE)
-                            typeface = typefaceFor(st.fontFamily, el.bold, el.italic)
+                            typeface = Fonts.typeface(st.fontFamily, el.bold, el.italic)
                         }
                         val lay = StaticLayout.Builder.obtain(txt, 0, txt.length, p, innerW)
                             .setAlignment(align(el.align)).setMaxLines(el.maxLines)

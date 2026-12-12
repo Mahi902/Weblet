@@ -168,7 +168,7 @@ class EditorActivity : AppCompatActivity() {
         c.addView(colorField(getString(R.string.gradient_end), s.style.background2, allowEmpty = true) { s.style.background2 = it; schedulePreview() })
         c.addView(colorField(getString(R.string.border_color), s.style.borderColor, allowEmpty = true) { s.style.borderColor = it; schedulePreview() })
         c.addView(intField(getString(R.string.border_width), s.style.borderWidth, 0, 8) { s.style.borderWidth = it; schedulePreview() })
-        c.addView(spinnerRow(getString(R.string.font), FONT_FAMILIES, FONT_FAMILIES.indexOf(s.style.fontFamily).coerceAtLeast(0)) { s.style.fontFamily = FONT_FAMILIES[it]; schedulePreview() })
+        c.addView(spinnerRow(getString(R.string.font), Fonts.labels, FONT_FAMILIES.indexOf(s.style.fontFamily).coerceAtLeast(0)) { s.style.fontFamily = FONT_FAMILIES[it]; schedulePreview() })
 
         c.addView(section(R.string.sec_elements))
         elementsBox = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }

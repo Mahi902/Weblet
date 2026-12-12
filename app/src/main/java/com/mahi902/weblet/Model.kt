@@ -55,7 +55,7 @@ class Style(
     var background2: String = "",
     var borderColor: String = "",
     var borderWidth: Int = 0,
-    /** sans | serif | mono | casual | condensed */
+    /** sans | serif | mono | casual | condensed, or a bundled font id such as lobster (see Fonts.kt) */
     var fontFamily: String = "sans",
 )
 
@@ -168,7 +168,7 @@ fun WidgetSpec.toJson(): JSONObject {
     return o
 }
 
-val FONT_FAMILIES = listOf("sans", "serif", "mono", "casual", "condensed")
+val FONT_FAMILIES get() = Fonts.ids
 
 private val ELEMENT_TYPES = setOf("text", "image", "divider", "spacer", "progress")
 
