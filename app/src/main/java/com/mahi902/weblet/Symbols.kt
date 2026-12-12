@@ -10,10 +10,8 @@ import android.text.TextWatcher
 import android.text.style.MetricAffectingSpan
 import android.view.View
 import android.view.ViewGroup
-import android.widget.ArrayAdapter
 import android.widget.EditText
 import android.widget.LinearLayout
-import android.widget.ListPopupWindow
 import android.widget.TextView
 
 /** A symbol glyph drawn with the Material Symbols font; size and colour come from the surrounding text. */
@@ -131,61 +129,97 @@ object Symbols {
     fun glyph(name: String): String? = codes[name]?.let { String(Character.toChars(it)) }
     fun face(): Typeface? = typeface()
 
-    /** Shows a list of matching symbols under the field while the user types "[SYM_...". Picking one finishes the token. */
+    /**
+     * Shows matching symbols next to the field while the user types "[SYM_...". Picking one finishes the token.
+     * Drawn as a plain overlay inside the window (not a popup window), so the keyboard and dialogs can't break it.
+     */
     fun suggestOn(et: EditText) {
         val ctx = et.context
-        val popup = ListPopupWindow(ctx).apply {
-            anchorView = et; isModal = false; inputMethodMode = ListPopupWindow.INPUT_METHOD_NEEDED
-        }
+        var overlay: View? = null
         var busy = false
         val open = Regex("\\[SYM_([A-Za-z0-9_]*)$")
         val tail = Regex("^[A-Za-z0-9_]*]?")
 
+        fun dismiss() {
+            overlay?.let { (it.parent as? ViewGroup)?.removeView(it) }
+            overlay = null
+        }
+
+        fun show(results: List<String>, pick: (String) -> Unit) {
+            val root = et.rootView as? android.widget.FrameLayout ?: return
+            dismiss()
+            val tf = typeface()
+            val col = LinearLayout(ctx).apply {
+                orientation = LinearLayout.VERTICAL
+                setBackgroundColor(ctx.themeColor(com.google.android.material.R.attr.colorSurfaceContainerHigh, ctx.themeColor(com.google.android.material.R.attr.colorSurface)))
+                elevation = ctx.dp(12).toFloat()
+            }
+            for (name in results) {
+                val row = LinearLayout(ctx).apply {
+                    orientation = LinearLayout.HORIZONTAL; gravity = android.view.Gravity.CENTER_VERTICAL
+                    setPadding(ctx.dp(16), ctx.dp(8), ctx.dp(16), ctx.dp(8))
+                    isClickable = true; isFocusable = false
+                    val ta = ctx.obtainStyledAttributes(intArrayOf(android.R.attr.selectableItemBackground)); background = ta.getDrawable(0); ta.recycle()
+                    setOnClickListener { pick(name) }
+                }
+                row.addView(TextView(ctx).apply {
+                    text = glyph(name) ?: ""; textSize = 24f; if (tf != null) typeface = tf
+                    setTextColor(ctx.themeColor(com.google.android.material.R.attr.colorOnSurface))
+                }, LinearLayout.LayoutParams(ctx.dp(40), ViewGroup.LayoutParams.WRAP_CONTENT))
+                row.addView(TextView(ctx).apply {
+                    text = name; textSize = 15f
+                    setTextColor(ctx.themeColor(com.google.android.material.R.attr.colorOnSurface))
+                })
+                col.addView(row)
+            }
+            val loc = IntArray(2); et.getLocationInWindow(loc)
+            val rootLoc = IntArray(2); root.getLocationInWindow(rootLoc)
+            val vis = android.graphics.Rect(); root.getWindowVisibleDisplayFrame(vis)
+            val rowH = ctx.dp(48)
+            val h = rowH * results.size
+            val x = (loc[0] - rootLoc[0]).coerceAtLeast(0)
+            val below = loc[1] - rootLoc[1] + et.height
+            val spaceBelow = vis.bottom - (loc[1] + et.height)
+            val top = if (spaceBelow >= h + ctx.dp(8)) below else (loc[1] - rootLoc[1] - h).coerceAtLeast(0)
+            val lp = android.widget.FrameLayout.LayoutParams(et.width.coerceAtLeast(ctx.dp(240)), ViewGroup.LayoutParams.WRAP_CONTENT)
+            lp.leftMargin = x; lp.topMargin = top
+            root.addView(col, lp)
+            overlay = col
+        }
+
         fun update() {
-            if (busy || !et.hasFocus()) { popup.dismiss(); return }
+            if (busy || !et.isAttachedToWindow || !et.hasFocus()) { dismiss(); return }
             val cursor = et.selectionStart
-            if (cursor < 0) { popup.dismiss(); return }
+            if (cursor < 0) { dismiss(); return }
             val full = et.text.toString()
             val m = open.find(full.substring(0, cursor))
-            if (m == null) { popup.dismiss(); return }
-            val results = search(m.groupValues[1])
-            if (results.isEmpty()) { popup.dismiss(); return }
-            val tf = typeface()
-            popup.setAdapter(object : ArrayAdapter<String>(ctx, 0, results) {
-                override fun getView(pos: Int, v: View?, parent: ViewGroup): View {
-                    val row = LinearLayout(ctx).apply {
-                        orientation = LinearLayout.HORIZONTAL; setPadding(ctx.dp(16), ctx.dp(10), ctx.dp(16), ctx.dp(10)); gravity = android.view.Gravity.CENTER_VERTICAL
-                    }
-                    val name = results[pos]
-                    row.addView(TextView(ctx).apply {
-                        text = glyph(name) ?: ""; textSize = 24f; if (tf != null) typeface = tf
-                        setTextColor(ctx.themeColor(com.google.android.material.R.attr.colorOnSurface))
-                    }, LinearLayout.LayoutParams(ctx.dp(40), ViewGroup.LayoutParams.WRAP_CONTENT))
-                    row.addView(TextView(ctx).apply {
-                        text = name; textSize = 15f
-                        setTextColor(ctx.themeColor(com.google.android.material.R.attr.colorOnSurface))
-                    })
-                    return row
+            if (m == null) { dismiss(); return }
+            val results = search(m.groupValues[1], 6)
+            if (results.isEmpty()) { dismiss(); return }
+            show(results) { chosen ->
+                val now = et.text.toString()
+                val c = et.selectionStart.coerceIn(0, now.length)
+                val mm = open.find(now.substring(0, c))
+                if (mm != null) {
+                    val end = c + (tail.find(now.substring(c))?.value?.length ?: 0)
+                    busy = true
+                    et.text.replace(mm.range.first, end, "[SYM_$chosen]")
+                    busy = false
                 }
-            })
-            popup.setOnItemClickListener { _, _, pos, _ ->
-                val chosen = results[pos]
-                val after = full.substring(cursor)
-                val end = cursor + (tail.find(after)?.value?.length ?: 0)
-                busy = true
-                et.text.replace(m.range.first, end, "[SYM_$chosen]")
-                busy = false
-                popup.dismiss()
+                dismiss()
             }
-            popup.width = et.width.coerceAtLeast(ctx.dp(240))
-            popup.show()
         }
 
         et.addTextChangedListener(object : TextWatcher {
             override fun beforeTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}
             override fun onTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}
-            override fun afterTextChanged(s: Editable?) { et.post { update() } }
+            override fun afterTextChanged(s: Editable?) { if (!busy) et.post { update() } }
         })
-        et.setOnFocusChangeListener { _, f -> if (!f) popup.dismiss() }
+        val prev = et.onFocusChangeListener
+        et.setOnFocusChangeListener { v, f -> prev?.onFocusChange(v, f); if (!f) dismiss() }
+        et.addOnAttachStateChangeListener(object : View.OnAttachStateChangeListener {
+            override fun onViewAttachedToWindow(v: View) {}
+            override fun onViewDetachedFromWindow(v: View) { dismiss() }
+        })
     }
 }
