@@ -1,12 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
-    <!-- soft shadow tile -->
-    <path android:fillColor="#33000000" android:pathData="M34,35h40a10,10 0 0,1 10,10v30a10,10 0 0,1 -10,10H34a10,10 0 0,1 -10,-10V45a10,10 0 0,1 10,-10z" />
-    <!-- widget card -->
-    <path android:fillColor="#FFFFFFFF" android:pathData="M34,28h40a10,10 0 0,1 10,10v30a10,10 0 0,1 -10,10H34a10,10 0 0,1 -10,-10V38a10,10 0 0,1 10,-10z" />
-    <!-- bolt -->
-    <path android:fillColor="#FF5B3FE0" android:pathData="M57,33L40,57h11l-3,18l18,-26H55z" />
-    <!-- grid dots -->
-    <path android:fillColor="#FFEC4899" android:pathData="M69,36m-2.5,0a2.5,2.5 0 1,1 5,0a2.5,2.5 0 1,1 -5,0" />
+    <path android:strokeColor="#FF111111" android:strokeWidth="11" android:strokeLineJoin="miter"
+        android:strokeMiterLimit="4" android:strokeLineCap="butt" android:pathData="M28,32 L40,76 L54,46 L68,76 L80,32" />
+    <path android:fillColor="#FF111111" android:pathData="M72,26h10v10H72z" />
 </vector>

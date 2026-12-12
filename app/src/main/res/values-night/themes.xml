@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.Weblet" parent="Theme.Material3.DayNight.NoActionBar">
+        <item name="colorPrimary">@color/brand_yellow</item>
+        <item name="colorOnPrimary">@color/brand_ink</item>
+        <item name="colorSecondary">@color/brand_yellow</item>
+        <item name="colorPrimaryContainer">@color/brand_yellow</item>
+        <item name="colorOnPrimaryContainer">@color/brand_ink</item>
+        <item name="colorSecondaryContainer">#FF4A3A00</item>
+        <item name="colorOnSecondaryContainer">#FFFFE9A3</item>
+    </style>
+</resources>

@@ -47,7 +47,7 @@ class CreditsActivity : AppCompatActivity() {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER
             setPadding(dp(16), dp(32), dp(16), dp(32))
-            background = GradientDrawable(GradientDrawable.Orientation.TL_BR, intArrayOf(0xFF4F46E5.toInt(), 0xFF7C3AED.toInt(), 0xFFEC4899.toInt()))
+            background = GradientDrawable().apply { setColor(0xFFFFC400.toInt()) }
                 .apply { cornerRadius = dp(28).toFloat() }
         }
         hero.addView(ImageView(this).apply {
@@ -55,11 +55,11 @@ class CreditsActivity : AppCompatActivity() {
             contentDescription = getString(R.string.app_name)
         }, LinearLayout.LayoutParams(dp(96), dp(96)))
         hero.addView(TextView(this).apply {
-            text = getString(R.string.app_name); textSize = 28f; setTextColor(Color.WHITE)
+            text = getString(R.string.app_name); textSize = 28f; setTextColor(0xFF111111.toInt())
             typeface = android.graphics.Typeface.DEFAULT_BOLD; gravity = Gravity.CENTER
         })
         hero.addView(TextView(this).apply {
-            text = getString(R.string.launch_tagline); textSize = 14f; setTextColor(0xCCFFFFFF.toInt()); gravity = Gravity.CENTER
+            text = getString(R.string.launch_tagline); textSize = 14f; setTextColor(0xCC111111.toInt()); gravity = Gravity.CENTER
         })
         body.addView(hero, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
 
