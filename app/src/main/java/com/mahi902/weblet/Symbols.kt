@@ -129,6 +129,28 @@ object Symbols {
     fun glyph(name: String): String? = codes[name]?.let { String(Character.toChars(it)) }
     fun face(): Typeface? = typeface()
 
+    class Token(val start: Int, val end: Int, val query: String, val closed: Boolean)
+
+    private fun isWord(c: Char) = c.isLetterOrDigit() && c.code < 128 || c == '_'
+
+    /**
+     * Finds the [SYM_...] token the cursor is in or just after: its whole name (the letters on both sides of the
+     * cursor) and every closing bracket after it, so a pick replaces the entire token and never leaves a stray "]".
+     */
+    fun tokenAt(full: String, cursor: Int): Token? {
+        if (cursor < 0 || cursor > full.length) return null
+        var c = cursor
+        if (c > 0 && full[c - 1] == ']') c -= 1          // cursor sits right after the closing bracket
+        var s = c
+        while (s > 0 && isWord(full[s - 1])) s--
+        if (s < 5 || !full.startsWith("[SYM_", s - 5)) return null
+        var e = c
+        while (e < full.length && isWord(full[e])) e++
+        val nameEnd = e
+        while (e < full.length && full[e] == ']') e++
+        return Token(s - 5, e, full.substring(s, nameEnd), e > nameEnd)
+    }
+
     /**
      * Shows matching symbols next to the field while the user types "[SYM_...". Picking one finishes the token.
      * Drawn as a plain overlay inside the window (not a popup window), so the keyboard and dialogs can't break it.
@@ -137,8 +159,6 @@ object Symbols {
         val ctx = et.context
         var overlay: View? = null
         var busy = false
-        val open = Regex("\\[SYM_([A-Za-z0-9_]*)$")
-        val tail = Regex("^[A-Za-z0-9_]*]?")
 
         fun dismiss() {
             overlay?.let { (it.parent as? ViewGroup)?.removeView(it) }
@@ -189,23 +209,22 @@ object Symbols {
 
         fun update() {
             if (busy || !et.isAttachedToWindow || !et.hasFocus()) { dismiss(); return }
-            val cursor = et.selectionStart
-            if (cursor < 0) { dismiss(); return }
             val full = et.text.toString()
-            val m = open.find(full.substring(0, cursor))
-            if (m == null) { dismiss(); return }
-            val results = search(m.groupValues[1], 6)
+            val tk = tokenAt(full, et.selectionStart)
+            if (tk == null) { dismiss(); return }
+            // A finished token with a real name needs no help (this also stops the list reopening after a pick).
+            if (tk.closed && codes.containsKey(tk.query.lowercase())) { dismiss(); return }
+            val results = search(tk.query, 6)
             if (results.isEmpty()) { dismiss(); return }
             show(results) { chosen ->
+                // Re-read the field: it may have changed since the list was built.
                 val now = et.text.toString()
-                val c = et.selectionStart.coerceIn(0, now.length)
-                val mm = open.find(now.substring(0, c))
-                if (mm != null) {
-                    val end = c + (tail.find(now.substring(c))?.value?.length ?: 0)
-                    busy = true
-                    et.text.replace(mm.range.first, end, "[SYM_$chosen]")
-                    busy = false
-                }
+                val t2 = tokenAt(now, et.selectionStart) ?: tk
+                val insert = "[SYM_$chosen]"
+                busy = true
+                et.text.replace(t2.start.coerceIn(0, now.length), t2.end.coerceIn(0, now.length), insert)
+                et.setSelection((t2.start + insert.length).coerceIn(0, et.text.length))
+                busy = false
                 dismiss()
             }
         }
