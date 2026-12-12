@@ -19,6 +19,7 @@
 
         <activity
             android:name=".MainActivity"
+            android:theme="@style/Theme.Weblet.Splash"
             android:exported="true"
             android:launchMode="singleTop">
             <intent-filter>
@@ -33,6 +34,10 @@
                 <data android:scheme="weblet" android:host="import" />
             </intent-filter>
         </activity>
+
+        <activity
+            android:name=".CreditsActivity"
+            android:exported="false" />
 
         <activity
             android:name=".EditorActivity"

@@ -56,3 +56,10 @@ IP/request timing — the preview shows the host so users can decide.
 - One tap target per home-screen widget (per-element taps work in the app preview).
 - Script-driven home screen widgets update about once a second while the screen is on.
 - Fonts are system fonts.
+
+## UI notes
+
+- Launch screen: `Theme.Weblet.Splash` (androidx core-splashscreen) hands over to `Theme.Weblet`.
+- Icons are Material Symbols vectors in `res/drawable/ic_*.xml`, tinted at runtime via `Context.icon()`.
+- `CreditsActivity` shows author/credit links. Style options added to the format (all optional, old widgets unaffected):
+  `style.background2` (gradient end), `style.borderColor`, `style.borderWidth`, `style.fontFamily`, and per-text `italic`.

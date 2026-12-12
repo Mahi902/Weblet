@@ -182,4 +182,18 @@
     <string name="installed_title_lib">Added to library</string>
     <string name="notif_permission_hint">Allow notifications so live widgets can keep running.</string>
     <string name="info_script">Script: this widget runs sandboxed JavaScript to update itself (for example a live clock).</string>
+    <string name="gradient_end">Gradient end colour (optional)</string>
+    <string name="border_color">Border colour (optional)</string>
+    <string name="border_width">Border width (0–8)</string>
+    <string name="font">Font</string>
+    <string name="italic">Italic</string>
+    <string name="credits">Credits</string>
+    <string name="credits_title">Credits</string>
+    <string name="credits_made_by">Designed &amp; built by</string>
+    <string name="credits_profile">GitHub profile</string>
+    <string name="credits_repo">Source code &amp; issues</string>
+    <string name="credits_thanks">Made with open source</string>
+    <string name="credits_libs">Rhino JavaScript engine (MPL 2.0) · AndroidX &amp; Material Components (Apache 2.0) · Material Symbols icons by Google (Apache 2.0)</string>
+    <string name="credits_open_failed">No app can open this link</string>
+    <string name="launch_tagline">Widgets, your way</string>
 </resources>

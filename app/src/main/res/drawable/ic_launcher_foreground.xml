@@ -1,13 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
-    android:width="108dp"
-    android:height="108dp"
-    android:viewportWidth="108"
-    android:viewportHeight="108">
-    <path
-        android:fillColor="#FFFFFFFF"
-        android:pathData="M34,32h40a6,6 0 0,1 6,6v32a6,6 0 0,1 -6,6H34a6,6 0 0,1 -6,-6V38a6,6 0 0,1 6,-6z" />
-    <path
-        android:fillColor="#FF4C6EF5"
-        android:pathData="M38,42h20v7H38z M38,54h32v4H38z M38,62h24v4H38z" />
+    android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+    <!-- soft shadow tile -->
+    <path android:fillColor="#33000000" android:pathData="M34,35h40a10,10 0 0,1 10,10v30a10,10 0 0,1 -10,10H34a10,10 0 0,1 -10,-10V45a10,10 0 0,1 10,-10z" />
+    <!-- widget card -->
+    <path android:fillColor="#FFFFFFFF" android:pathData="M34,28h40a10,10 0 0,1 10,10v30a10,10 0 0,1 -10,10H34a10,10 0 0,1 -10,-10V38a10,10 0 0,1 10,-10z" />
+    <!-- bolt -->
+    <path android:fillColor="#FF5B3FE0" android:pathData="M57,33L40,57h11l-3,18l18,-26H55z" />
+    <!-- grid dots -->
+    <path android:fillColor="#FFEC4899" android:pathData="M69,36m-2.5,0a2.5,2.5 0 1,1 5,0a2.5,2.5 0 1,1 -5,0" />
 </vector>

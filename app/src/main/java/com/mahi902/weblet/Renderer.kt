@@ -50,6 +50,18 @@ object Renderer {
             .map { ov?.elements?.get(it.id)?.text ?: expand(it.text, vars) }.filter { it.isNotBlank() }
             .joinToString(". ").ifBlank { spec.name }
 
+    private fun typefaceFor(family: String, bold: Boolean, italic: Boolean): Typeface {
+        val style = (if (bold) Typeface.BOLD else 0) or (if (italic) Typeface.ITALIC else 0)
+        val base = when (family) {
+            "serif" -> Typeface.SERIF
+            "mono" -> Typeface.MONOSPACE
+            "casual" -> Typeface.create("casual", Typeface.NORMAL)
+            "condensed" -> Typeface.create("sans-serif-condensed", Typeface.NORMAL)
+            else -> Typeface.DEFAULT
+        }
+        return Typeface.create(base, style)
+    }
+
     private fun parse(s: String, fallback: Int): Int = try { Color.parseColor(s) } catch (e: Exception) { fallback }
 
     private fun align(a: String) = when (a) {
@@ -76,8 +88,22 @@ object Renderer {
         val st = spec.style
         val rect = RectF(0f, 0f, w.toFloat(), h.toFloat())
         val radius = d(st.cornerRadius.toFloat())
-        c.drawRoundRect(rect, radius, radius, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = parse(ov?.background ?: st.background, Color.DKGRAY) })
+        val bgColor = parse(ov?.background ?: st.background, Color.DKGRAY)
+        val bgPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = bgColor
+            if (st.background2.isNotEmpty() && ov?.background == null) {
+                shader = android.graphics.LinearGradient(0f, 0f, w.toFloat(), h.toFloat(), bgColor, parse(st.background2, bgColor), android.graphics.Shader.TileMode.CLAMP)
+            }
+        }
+        c.drawRoundRect(rect, radius, radius, bgPaint)
         c.clipPath(Path().apply { addRoundRect(rect, radius, radius, Path.Direction.CW) })
+        if (st.borderWidth > 0 && st.borderColor.isNotEmpty()) {
+            val bw = d(st.borderWidth.toFloat())
+            val inset = RectF(bw / 2, bw / 2, w - bw / 2, h - bw / 2)
+            c.drawRoundRect(inset, max(0f, radius - bw / 2), max(0f, radius - bw / 2), Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                style = Paint.Style.STROKE; strokeWidth = bw; color = parse(st.borderColor, Color.WHITE)
+            })
+        }
 
         val pad = d(st.padding.toFloat())
         val innerW = (w - 2 * pad).toInt().coerceAtLeast(1)
@@ -95,7 +121,7 @@ object Renderer {
                         val p = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
                             textSize = d(el.textSize.toFloat())
                             color = parse(o?.color ?: el.color.ifEmpty { st.textColor }, Color.WHITE)
-                            typeface = if (el.bold) Typeface.DEFAULT_BOLD else Typeface.DEFAULT
+                            typeface = typefaceFor(st.fontFamily, el.bold, el.italic)
                         }
                         val lay = StaticLayout.Builder.obtain(txt, 0, txt.length, p, innerW)
                             .setAlignment(align(el.align)).setMaxLines(el.maxLines)

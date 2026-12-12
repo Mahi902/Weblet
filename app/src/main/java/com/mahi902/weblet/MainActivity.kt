@@ -20,6 +20,7 @@ import android.widget.ScrollView
 import android.widget.TextView
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.google.android.material.appbar.MaterialToolbar
@@ -58,6 +59,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        installSplashScreen()
         super.onCreate(savedInstanceState)
         store = Store(this)
 
@@ -65,11 +67,18 @@ class MainActivity : AppCompatActivity() {
         val column = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         column.addView(MaterialToolbar(this).apply {
             title = getString(R.string.app_name)
-            menu.add(getString(R.string.about)).setOnMenuItemClickListener { showAbout(); true }
+            subtitle = getString(R.string.launch_tagline)
+            navigationIcon = icon(R.drawable.ic_widgets, com.google.android.material.R.attr.colorPrimary)
+            menu.add(getString(R.string.credits)).setIcon(icon(R.drawable.ic_favorite, com.google.android.material.R.attr.colorOnSurface))
+                .setShowAsAction(android.view.MenuItem.SHOW_AS_ACTION_ALWAYS)
+                .setOnMenuItemClickListener { startActivity(Intent(this@MainActivity, CreditsActivity::class.java)); true }
+            menu.add(getString(R.string.about)).setIcon(icon(R.drawable.ic_info, com.google.android.material.R.attr.colorOnSurface))
+                .setShowAsAction(android.view.MenuItem.SHOW_AS_ACTION_ALWAYS)
+                .setOnMenuItemClickListener { showAbout(); true }
         })
         tabsView = TabLayout(this).apply {
-            addTab(newTab().setText(R.string.tab_library))
-            addTab(newTab().setText(R.string.tab_projects))
+            addTab(newTab().setText(R.string.tab_library).setIcon(R.drawable.ic_library))
+            addTab(newTab().setText(R.string.tab_projects).setIcon(R.drawable.ic_edit))
             addOnTabSelectedListener(object : TabLayout.OnTabSelectedListener {
                 override fun onTabSelected(t: TabLayout.Tab) { tab = t.position; reload() }
                 override fun onTabUnselected(t: TabLayout.Tab) {}
@@ -91,6 +100,8 @@ class MainActivity : AppCompatActivity() {
             setPadding(dp(32), dp(32), dp(32), dp(32))
             textSize = 15f
             setTextColor(themeColor(com.google.android.material.R.attr.colorOnSurfaceVariant))
+            setCompoundDrawablesWithIntrinsicBounds(null, icon(R.drawable.ic_widgets), null, null)
+            compoundDrawablePadding = dp(16)
         }
         content.addView(empty, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
         progress = ProgressBar(this).apply { isIndeterminate = true; visibility = View.GONE }
@@ -101,6 +112,7 @@ class MainActivity : AppCompatActivity() {
         val fab = ExtendedFloatingActionButton(this).apply {
             text = getString(R.string.add)
             contentDescription = getString(R.string.add_desc)
+            setIconResource(R.drawable.ic_add)
             setOnClickListener { showAddMenu(it) }
         }
         root.addView(fab, FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM or Gravity.END)

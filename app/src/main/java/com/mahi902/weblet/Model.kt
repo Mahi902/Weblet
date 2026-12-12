@@ -51,6 +51,12 @@ class Style(
     var accentColor: String = "#FF89B4FA",
     var cornerRadius: Int = 20,
     var padding: Int = 14,
+    /** Optional gradient end colour; empty = solid [background]. */
+    var background2: String = "",
+    var borderColor: String = "",
+    var borderWidth: Int = 0,
+    /** sans | serif | mono | casual | condensed */
+    var fontFamily: String = "sans",
 )
 
 /** One layout element. type is one of: text, image, divider, spacer, progress. [id] lets scripts address it. */
@@ -66,6 +72,7 @@ class Element(
     var height: Int = 40,
     var id: String = "",
     var value: Int = 0,
+    var italic: Boolean = false,
 )
 
 class VarDef(var name: String, var path: String, var default: String = "")
@@ -97,6 +104,7 @@ fun Element.toJson(): JSONObject {
         "text" -> {
             o.put("text", text).put("size", textSize).put("bold", bold).put("align", align).put("maxLines", maxLines)
             if (color.isNotEmpty()) o.put("color", color)
+            if (italic) o.put("italic", true)
         }
         "image" -> o.put("asset", asset).put("height", height).put("align", align)
         "spacer" -> o.put("height", height)
@@ -117,7 +125,13 @@ fun WidgetSpec.toJson(): JSONObject {
     o.put(
         "style",
         JSONObject().put("background", style.background).put("textColor", style.textColor)
-            .put("accentColor", style.accentColor).put("cornerRadius", style.cornerRadius).put("padding", style.padding),
+            .put("accentColor", style.accentColor).put("cornerRadius", style.cornerRadius).put("padding", style.padding)
+            .also { j ->
+                if (style.background2.isNotEmpty()) j.put("background2", style.background2)
+                if (style.borderColor.isNotEmpty()) j.put("borderColor", style.borderColor)
+                if (style.borderWidth != 0) j.put("borderWidth", style.borderWidth)
+                if (style.fontFamily != "sans") j.put("fontFamily", style.fontFamily)
+            },
     )
     val els = JSONArray()
     elements.forEach { els.put(it.toJson()) }
@@ -129,6 +143,8 @@ fun WidgetSpec.toJson(): JSONObject {
     if (script.isNotEmpty()) o.put("script", script)
     return o
 }
+
+val FONT_FAMILIES = listOf("sans", "serif", "mono", "casual", "condensed")
 
 private val ELEMENT_TYPES = setOf("text", "image", "divider", "spacer", "progress")
 
@@ -146,6 +162,8 @@ fun parseWidget(o: JSONObject): WidgetSpec {
             style = Style(
                 st.getString("background"), st.getString("textColor"), st.getString("accentColor"),
                 st.getInt("cornerRadius"), st.getInt("padding"),
+                background2 = st.optString("background2", ""), borderColor = st.optString("borderColor", ""),
+                borderWidth = st.optInt("borderWidth", 0), fontFamily = st.optString("fontFamily", "sans"),
             ),
             tapUrl = o.optString("tapUrl", ""),
             script = o.optString("script", ""),
@@ -167,6 +185,7 @@ fun parseWidget(o: JSONObject): WidgetSpec {
                 height = e.optInt("height", if (type == "spacer" || type == "progress") 8 else 40),
                 id = e.optString("id", ""),
                 value = e.optInt("value", 0),
+                italic = e.optBoolean("italic", false),
             )
         }
         val d = o.optJSONObject("data")
@@ -208,6 +227,11 @@ object Validation {
         for ((label, c) in listOf("Background" to st.background, "Text color" to st.textColor, "Accent color" to st.accentColor)) {
             if (!Rx.color.matches(c)) p += "$label must be #RRGGBB or #AARRGGBB"
         }
+        for ((label, c) in listOf("Gradient end" to st.background2, "Border color" to st.borderColor)) {
+            if (c.isNotEmpty() && !Rx.color.matches(c)) p += "$label must be empty or #RRGGBB / #AARRGGBB"
+        }
+        if (st.borderWidth !in 0..8) p += "Border width must be 0–8"
+        if (st.fontFamily !in FONT_FAMILIES) p += "Font must be one of ${FONT_FAMILIES.joinToString()}"
         if (st.cornerRadius !in 0..40) p += "Corner radius must be 0–40"
         if (st.padding !in 0..32) p += "Padding must be 0–32"
         if (s.elements.size > Limits.MAX_ELEMENTS) p += "At most ${Limits.MAX_ELEMENTS} elements are allowed"

@@ -165,6 +165,10 @@ class EditorActivity : AppCompatActivity() {
         c.addView(colorField(getString(R.string.accent_color), s.style.accentColor) { s.style.accentColor = it; schedulePreview() })
         c.addView(intField(getString(R.string.corner_radius), s.style.cornerRadius, 0, 40) { s.style.cornerRadius = it; schedulePreview() })
         c.addView(intField(getString(R.string.padding), s.style.padding, 0, 32) { s.style.padding = it; schedulePreview() })
+        c.addView(colorField(getString(R.string.gradient_end), s.style.background2, allowEmpty = true) { s.style.background2 = it; schedulePreview() })
+        c.addView(colorField(getString(R.string.border_color), s.style.borderColor, allowEmpty = true) { s.style.borderColor = it; schedulePreview() })
+        c.addView(intField(getString(R.string.border_width), s.style.borderWidth, 0, 8) { s.style.borderWidth = it; schedulePreview() })
+        c.addView(spinnerRow(getString(R.string.font), FONT_FAMILIES, FONT_FAMILIES.indexOf(s.style.fontFamily).coerceAtLeast(0)) { s.style.fontFamily = FONT_FAMILIES[it]; schedulePreview() })
 
         c.addView(section(R.string.sec_elements))
         elementsBox = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
@@ -353,6 +357,12 @@ class EditorActivity : AppCompatActivity() {
                     text = getString(R.string.bold)
                     isChecked = el.bold
                     setOnCheckedChangeListener { _, v -> el.bold = v; schedulePreview() }
+                    setPadding(0, dp(12), 0, dp(12))
+                })
+                box.addView(MaterialSwitch(this).apply {
+                    text = getString(R.string.italic)
+                    isChecked = el.italic
+                    setOnCheckedChangeListener { _, v -> el.italic = v; schedulePreview() }
                     setPadding(0, dp(12), 0, dp(12))
                 })
             }

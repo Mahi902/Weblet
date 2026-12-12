@@ -17,6 +17,7 @@ import android.widget.LinearLayout
 import android.widget.Spinner
 import android.widget.TextView
 import androidx.core.content.ContextCompat
+import androidx.core.graphics.drawable.DrawableCompat
 import androidx.recyclerview.widget.RecyclerView
 import com.google.android.material.card.MaterialCardView
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
@@ -38,6 +39,10 @@ fun Context.selectableBg(): Drawable? {
     theme.resolveAttribute(android.R.attr.selectableItemBackgroundBorderless, tv, true)
     return ContextCompat.getDrawable(this, tv.resourceId)
 }
+
+/** Tinted vector icon from the Material Symbols set shipped in res/drawable. */
+fun Context.icon(res: Int, attr: Int = com.google.android.material.R.attr.colorOnSurfaceVariant): Drawable? =
+    ContextCompat.getDrawable(this, res)?.mutate()?.also { DrawableCompat.setTint(it, themeColor(attr)) }
 
 fun errorText(e: Throwable): String = when (e) {
     is ValidationException -> e.problems.joinToString("\n") { "• $it" }
@@ -150,7 +155,8 @@ class RowAdapter : RecyclerView.Adapter<RowAdapter.VH>() {
         val card = MaterialCardView(c).apply {
             layoutParams = RecyclerView.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
                 .apply { setMargins(c.dp(12), c.dp(6), c.dp(12), c.dp(6)) }
-            radius = c.dp(16).toFloat()
+            radius = c.dp(20).toFloat()
+            cardElevation = c.dp(2).toFloat()
             isClickable = true
             isFocusable = true
         }
@@ -168,7 +174,7 @@ class RowAdapter : RecyclerView.Adapter<RowAdapter.VH>() {
         }
         texts.addView(title); texts.addView(sub)
         line.addView(texts, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
-        val more = c.textButton("⋮", c.getString(R.string.more_options)) {}
+        val more = c.textButton("", c.getString(R.string.more_options)) {}.apply { setCompoundDrawablesWithIntrinsicBounds(c.icon(R.drawable.ic_more_vert), null, null, null) }
         line.addView(more)
         card.addView(line)
         return VH(card, thumb, title, sub, more)
