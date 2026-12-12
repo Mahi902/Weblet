@@ -43,7 +43,8 @@ values from a JSON endpoint refreshed by WorkManager.
 ## Documentation
 
 - [docs/SCRIPTING.md](docs/SCRIPTING.md) – widget scripting API, lifecycle, security model, examples
-- [docs/FORMAT.md](docs/FORMAT.md) – `.weblet` / `.wledit` specs, schema, limits, versioning
+- [docs/FORMAT.md](docs/FORMAT.md) – `.weblet` / `.wledit` specs: archive layout, `project.json`, widget schema, fonts, icons, limits, versioning
+- [docs/APP.md](docs/APP.md) – app guide: settings, auto-updates, refresh, icons, fonts, where data lives
 - [docs/DISTRIBUTION.md](docs/DISTRIBUTION.md) – how developers publish widgets
 - [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) – rendering, refresh and battery design, security model
 - [docs/BUILD.md](docs/BUILD.md) – building the APK locally and in GitHub Actions

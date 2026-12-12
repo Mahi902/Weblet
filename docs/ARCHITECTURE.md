@@ -9,6 +9,9 @@ Live.kt       script thread, runner, home-screen live updates, foreground servic
 ScriptEditorActivity / CodeEditText   code editor, highlighting, Run/Test
 Net.kt        HTTPS download/fetch: size caps, redirect re-validation, private-network block, JSON paths
 Store.kt      library files, project files, widget-id bindings, fetched-data cache
+Fonts.kt / Symbols.kt   bundled text fonts; offline Material Symbols, [SYM_] parsing and autocomplete
+Updater.kt / SettingsActivity.kt   app self-update (GitHub release), widget auto-update, settings screen
+Alerts.kt     widget.notify / playSound with rate limits
 Widgets.kt    AppWidget providers (2×2, 4×2, 4×1), WidgetUpdater, WorkManager refresh, config activity
 MainActivity  library / projects / import flows        EditorActivity  builder with live preview
 ```
@@ -55,7 +58,6 @@ IP/request timing — the preview shows the host so users can decide.
 - Text-only data binding (no charts/lists from JSON arrays yet).
 - One tap target per home-screen widget (per-element taps work in the app preview).
 - Script-driven home screen widgets update about once a second while the screen is on.
-- Fonts are system fonts.
 
 ## UI notes
 

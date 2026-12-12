@@ -10,7 +10,7 @@ import java.util.TimeZone
 
 const val FORMAT_VERSION = 1
 const val APP_VERSION_CODE = 3
-const val BUILDER_NAME = "Weblet 1.2.0"
+const val BUILDER_NAME = "Weblet 1.7.1"
 
 class ValidationException(val problems: List<String>) : Exception(problems.joinToString("; ")) {
     constructor(problem: String) : this(listOf(problem))

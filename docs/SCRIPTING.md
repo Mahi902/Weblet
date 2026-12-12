@@ -28,7 +28,11 @@ Scripts live in the `.wledit` project and are packaged inside the `.weblet` (`wi
 | `widget.setColor(id, color)` | `#RRGGBB` or `#AARRGGBB`. Text color / progress fill. |
 | `widget.setBackground(color)` | Widget background. |
 | `widget.show(id)` / `widget.hide(id)` | Hidden elements take no space. |
-| `widget.onTap(id, fn)` | `id` = element ID or `"widget"`. See *Taps*. |
+| `widget.onTap(id, fn)` | `id` = element ID, `"widget"`, or a tap-zone area. See *Taps*. |
+| `widget.onUpdate(fn)` | Runs on an on-demand update (5 quick taps, needs the setting on). Data is re-fetched first; `fn(vars)` gets the fresh variables. |
+| `widget.requestUpdate()` | Starts an on-demand update from the script. No-op while the setting is off. |
+| `widget.notify(title, text, sound)` | Posts a notification (`text`, `sound` optional). See *Notifications and sounds*. |
+| `widget.playSound(name)` | `"notification"` (default), `"alarm"`, `"ringtone"`. |
 | `widget.getData(name)` | Current value (string) of a data variable, or `undefined`. |
 | `widget.setInterval(fn, ms)` | Repeat; returns an id. Minimum 100 ms. |
 | `widget.setTimeout(fn, ms)` | Run once; returns an id. |
@@ -50,6 +54,7 @@ available. Not available: network, files, DOM, timers other than `widget.*`, Jav
 | `function onInit()` | right after top-level code |
 | `function onRender()` | before every frame is drawn (keep it cheap) |
 | `function onData(vars)` | after JSON data variables were refreshed |
+| `widget.onUpdate` callbacks | on-demand updates (see below) |
 | `function onDestroy()` | when the widget is removed or the script is stopped |
 | `widget.setInterval` callbacks | periodic updates |
 | `widget.onTap` callbacks | taps |
@@ -134,3 +139,25 @@ widget.playSound("alarm");                 // "notification" (default), "alarm" 
 ## Icons in text
 
 Any text (editor fields and `widget.setText` / `widget.setValue`) can contain Material Symbols as `[SYM_name]`, for example `[SYM_home] Home` or `widget.setText("temp", "[SYM_thermostat] " + t + "°")`. The icon takes the text's size and colour. All ~4,300 symbols are bundled in the app, so it works offline. In the editors, typing `[SYM_` opens a live-filtered list of the nearest names; tap one to insert it. Style (outlined, rounded, sharp), fill and weight are in Settings → Icons. Unknown names are shown as typed.
+
+## On-demand update
+
+With **Settings → On-demand update action** on (it is off by default), tapping a home-screen widget **5 times within about
+2.5 seconds** blurs it and shows a spinner. Weblet then re-fetches the widget's data (if it has a data source), runs every
+`widget.onUpdate(fn)` handler with the fresh variables, and redraws. The spinner shows for at least 0.9 seconds.
+
+```js
+widget.onUpdate(function (vars) {
+  widget.setText("temp", "[SYM_thermostat] " + vars.temp + "°");
+  widget.notify("Updated", "Temperature is " + vars.temp);
+});
+widget.requestUpdate(); // optional: trigger the same flow from code
+```
+
+While the setting is on, a plain tap on the widget no longer opens its `tapUrl` (scripts' `onTap` handlers and tap zones
+still work), because every tap counts toward the 5.
+
+## Data-less and data-driven widgets together
+
+`widget.getData(name)` and `onData(vars)` read the variables declared in the widget's `data.vars`; they work the same way
+for scheduled refreshes, the manual *Refresh* action and on-demand updates.
