@@ -34,7 +34,7 @@ class UpdateInfo(val code: Long, val name: String, val sha256: String)
 object Updater {
     private const val BASE = "https://github.com/Mahi902/Weblet/releases/latest/download/"
     private const val CHANNEL = "weblet_updates"
-    private const val PERIODIC = "weblet-update-check"
+    private const val PERIODIC = "weblet-update-check-v2"
     private const val NOTIF_ID = 42
 
     fun currentCode(ctx: Context): Long {
@@ -107,10 +107,13 @@ object Updater {
         PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
     )
 
-    fun schedule(ctx: Context) {
-        val req = PeriodicWorkRequestBuilder<UpdateWorker>(12, TimeUnit.HOURS)
+    fun schedule(ctx: Context, replace: Boolean = false) {
+        val wm = WorkManager.getInstance(ctx)
+        wm.cancelUniqueWork("weblet-update-check") // old fixed 12-hour schedule
+        val hours = (168 / Store(ctx).appCheckPerWeek).toLong()
+        val req = PeriodicWorkRequestBuilder<UpdateWorker>(hours, TimeUnit.HOURS)
             .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build()).build()
-        WorkManager.getInstance(ctx).enqueueUniquePeriodicWork(PERIODIC, ExistingPeriodicWorkPolicy.KEEP, req)
+        wm.enqueueUniquePeriodicWork(PERIODIC, if (replace) ExistingPeriodicWorkPolicy.UPDATE else ExistingPeriodicWorkPolicy.KEEP, req)
     }
 
     fun isMetered(ctx: Context) = ctx.getSystemService(ConnectivityManager::class.java).isActiveNetworkMetered
@@ -122,10 +125,10 @@ class UpdateWorker(c: Context, p: WorkerParameters) : Worker(c, p) {
         val store = Store(ctx)
         val info = try { Updater.check(ctx) } catch (e: Exception) { return Result.retry() } ?: return Result.success()
         var ready = false
-        if (store.autoUpdate && !Updater.isMetered(ctx)) {
+        if (store.autoUpdate && !(store.updateWifiOnly && Updater.isMetered(ctx))) {
             ready = try { Updater.download(ctx, info); true } catch (e: Exception) { false }
         }
-        if (store.lastNotifiedVersion != info.code || ready) {
+        if (store.notifyUpdates && (store.lastNotifiedVersion != info.code || ready)) {
             store.lastNotifiedVersion = info.code
             Updater.notify(
                 ctx, ctx.getString(R.string.update_available_title, info.name),

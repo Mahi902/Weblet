@@ -172,13 +172,14 @@ object Refresh {
     private const val ONCE = "weblet-once"
 
     private fun online() = Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build()
+    private fun dataNet(ctx: Context) = if (Store(ctx).dataWifiOnly) NetworkType.UNMETERED else NetworkType.CONNECTED
 
     /** WorkManager honours Doze/battery policy; 15 minutes is the platform minimum, 30 is used to be gentle. */
-    fun schedulePeriodic(ctx: Context) {
+    fun schedulePeriodic(ctx: Context, replace: Boolean = false) {
         val req = PeriodicWorkRequestBuilder<RefreshWorker>(30, TimeUnit.MINUTES)
-            .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).setRequiresBatteryNotLow(true).build())
+            .setConstraints(Constraints.Builder().setRequiredNetworkType(dataNet(ctx)).setRequiresBatteryNotLow(true).build())
             .build()
-        WorkManager.getInstance(ctx).enqueueUniquePeriodicWork(PERIODIC, ExistingPeriodicWorkPolicy.KEEP, req)
+        WorkManager.getInstance(ctx).enqueueUniquePeriodicWork(PERIODIC, if (replace) ExistingPeriodicWorkPolicy.UPDATE else ExistingPeriodicWorkPolicy.KEEP, req)
     }
 
     private const val FAST_THRESHOLD = 15

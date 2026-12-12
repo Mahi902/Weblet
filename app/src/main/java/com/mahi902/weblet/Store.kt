@@ -23,6 +23,19 @@ class Store(ctx: Context) {
         get() = prefs.getBoolean("on_demand_update", false)
         set(v) { prefs.edit().putBoolean("on_demand_update", v).apply() }
 
+    private fun bool(k: String, d: Boolean) = prefs.getBoolean(k, d)
+    private fun setBool(k: String, v: Boolean) = prefs.edit().putBoolean(k, v).apply()
+    var autoWidgetUpdates: Boolean get() = bool("auto_widget_updates", true); set(v) = setBool("auto_widget_updates", v)
+    var widgetUpdatesPerWeek: Int get() = prefs.getInt("widget_updates_pw", 1).coerceIn(1, 7); set(v) { prefs.edit().putInt("widget_updates_pw", v.coerceIn(1, 7)).apply() }
+    var appCheckPerWeek: Int get() = prefs.getInt("app_check_pw", 1).coerceIn(1, 7); set(v) { prefs.edit().putInt("app_check_pw", v.coerceIn(1, 7)).apply() }
+    var updateWifiOnly: Boolean get() = bool("update_wifi_only", true); set(v) = setBool("update_wifi_only", v)
+    var notifyUpdates: Boolean get() = bool("notify_updates", true); set(v) = setBool("notify_updates", v)
+    var dataWifiOnly: Boolean get() = bool("data_wifi_only", false); set(v) = setBool("data_wifi_only", v)
+    fun resetSettings() {
+        prefs.edit().remove("auto_widget_updates").remove("widget_updates_pw").remove("app_check_pw").remove("update_wifi_only")
+            .remove("notify_updates").remove("data_wifi_only").remove("auto_update").remove("on_demand_update").apply()
+    }
+
     var autoUpdate: Boolean
         get() = prefs.getBoolean("auto_update", true)
         set(v) { prefs.edit().putBoolean("auto_update", v).apply() }

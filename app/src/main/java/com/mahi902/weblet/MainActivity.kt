@@ -74,27 +74,13 @@ class MainActivity : AppCompatActivity() {
                 setShowAsAction(android.view.MenuItem.SHOW_AS_ACTION_ALWAYS)
                 setOnMenuItemClickListener { startActivity(Intent(this@MainActivity, CreditsActivity::class.java)); true }
             }
-            menu.add(getString(R.string.on_demand_update)).apply {
-                setShowAsAction(android.view.MenuItem.SHOW_AS_ACTION_NEVER)
-                isCheckable = true
-                isChecked = store.onDemandUpdate
-                setOnMenuItemClickListener { m ->
-                    store.onDemandUpdate = !store.onDemandUpdate
-                    m.isChecked = store.onDemandUpdate
-                    WidgetUpdater.updateAll(this@MainActivity)
-                    if (store.onDemandUpdate) snack(getString(R.string.on_demand_on))
-                    true
-                }
-            }
             menu.add(getString(R.string.check_updates)).apply {
                 setShowAsAction(android.view.MenuItem.SHOW_AS_ACTION_NEVER)
                 setOnMenuItemClickListener { checkForUpdate(true); true }
             }
-            menu.add(getString(R.string.auto_update)).apply {
+            menu.add(getString(R.string.settings)).apply {
                 setShowAsAction(android.view.MenuItem.SHOW_AS_ACTION_NEVER)
-                isCheckable = true
-                isChecked = store.autoUpdate
-                setOnMenuItemClickListener { m -> store.autoUpdate = !store.autoUpdate; m.isChecked = store.autoUpdate; true }
+                setOnMenuItemClickListener { startActivity(Intent(this@MainActivity, SettingsActivity::class.java)); true }
             }
             menu.add(getString(R.string.about)).apply {
                 setIcon(icon(R.drawable.ic_info, com.google.android.material.R.attr.colorOnSurface))
@@ -159,7 +145,7 @@ class MainActivity : AppCompatActivity() {
         try { LiveService.refresh(this) } catch (e: Exception) { }
         maybeAskNotifications()
         val ui = getSharedPreferences("weblet_ui", MODE_PRIVATE)
-        if (System.currentTimeMillis() - ui.getLong("last_update_check", 0L) > 6 * 3_600_000L) checkForUpdate(false)
+        if (System.currentTimeMillis() - ui.getLong("last_update_check", 0L) > (168L / store.appCheckPerWeek) * 3_600_000L) checkForUpdate(false)
     }
 
     private fun checkForUpdate(manual: Boolean) {

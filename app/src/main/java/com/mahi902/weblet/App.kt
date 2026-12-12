@@ -6,5 +6,6 @@ class WebletApp : Application() {
     override fun onCreate() {
         super.onCreate()
         Updater.schedule(this)
+        scheduleWidgetUpdates(this)
     }
 }
