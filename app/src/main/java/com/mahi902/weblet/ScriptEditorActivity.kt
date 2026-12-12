@@ -32,6 +32,15 @@ class ScriptEditorActivity : AppCompatActivity() {
     private lateinit var status: TextView
     private val main = Handler(Looper.getMainLooper())
     private var runner: ScriptRunner? = null
+    private val previewLog = java.util.Collections.synchronizedList(ArrayList<String>())
+    @Volatile private var lastClickKey = ""
+    @Volatile private var lastFrame: Frame? = null
+
+    private fun previewNote(msg: String) {
+        previewLog += msg
+        while (previewLog.size > 10) previewLog.removeAt(0)
+        main.post { lastFrame?.let { if (!isFinishing && !isDestroyed) showConsole(it) } }
+    }
     @Volatile private var rects: Map<String, RectF> = emptyMap()
     @Volatile private var bmpW = 1
     @Volatile private var bmpH = 1
@@ -91,6 +100,19 @@ class ScriptEditorActivity : AppCompatActivity() {
         bar.addView(MaterialButton(this).apply { text = getString(R.string.run); setIconResource(android.R.drawable.ic_media_play); setOnClickListener { run() } })
         bar.addView(MaterialButton(this, null, com.google.android.material.R.attr.materialButtonOutlinedStyle).apply {
             text = getString(R.string.stop); setOnClickListener { stopRun(getString(R.string.script_stopped)) }
+        }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { leftMargin = dp(6) })
+        bar.addView(MaterialButton(this, null, com.google.android.material.R.attr.materialButtonOutlinedStyle).apply {
+            text = getString(R.string.test_update); setOnClickListener {
+                val r = runner
+                if (r == null) previewNote("Press Run first") else { previewNote("Test update: running onUpdate handlers"); r.update { } }
+            }
+        }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { leftMargin = dp(6) })
+        bar.addView(MaterialButton(this, null, com.google.android.material.R.attr.materialButtonOutlinedStyle).apply {
+            text = getString(R.string.test_notification_tap); setOnClickListener {
+                val r = runner; val k = lastClickKey
+                if (r == null || k.isEmpty()) previewNote("No notification with onClick yet: call widget.notify(..., { onClick: fn })")
+                else { previewNote("Test notification tap: running onClick"); r.click(k) }
+            }
         }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { leftMargin = dp(6) })
         bar.addView(MaterialButton(this, null, com.google.android.material.R.attr.borderlessButtonStyle).apply {
             text = getString(R.string.examples); setOnClickListener { pickExample() }
@@ -168,8 +190,17 @@ class ScriptEditorActivity : AppCompatActivity() {
         val s = project.spec
         val vars = s.data.vars.associate { it.name to it.default }
         val dens = resources.displayMetrics.density * 1.4f
-        val session = ScriptSession(src, s.elementTypes(), ScriptEnv(vars = { vars }, storage = MemoryKV()))
+        previewLog.clear(); lastClickKey = ""
+        val env = ScriptEnv(vars = { vars }, storage = MemoryKV(),
+            requestUpdate = { previewNote("requestUpdate(): runs onUpdate on a real widget when the setting is on"); runner?.update { } },
+            notify = { t, x, snd, u, k ->
+                if (k.isNotEmpty()) lastClickKey = k
+                previewNote("notify: \"$t\" \"$x\"" + (if (snd) " +sound" else "") + (if (u.isNotEmpty()) " tap→$u" else "") + (if (k.isNotEmpty()) " tap→onClick (use Test notification tap)" else ""))
+            },
+            playSound = { n -> previewNote("playSound: $n") })
+        val session = ScriptSession(src, s.elementTypes(), env)
         val r = ScriptRunner(session) { f ->
+            lastFrame = f
             val out = Renderer.renderLayout(s, bitmaps, vars, s.cols * 74f - 4f, s.rows * 74f - 4f, dens, f.overrides)
             main.post { if (!isFinishing && !isDestroyed) { showBitmap(out.bitmap, out.rects); showConsole(f) } }
         }
@@ -183,6 +214,7 @@ class ScriptEditorActivity : AppCompatActivity() {
         val lines = ArrayList<String>()
         f.problems.forEach { lines += (if (it.line > 0) "Line ${it.line}: " else "") + it.message }
         lines += f.logs.takeLast(20)
+        synchronized(previewLog) { lines += previewLog.toList() }
         console.text = if (lines.isEmpty()) getString(R.string.console_empty) else lines.joinToString("\n")
         console.setTextColor(if (f.problems.isNotEmpty()) 0xFFE53935.toInt() else themeColor(com.google.android.material.R.attr.colorOnSurface))
         if (f.problems.isNotEmpty()) {

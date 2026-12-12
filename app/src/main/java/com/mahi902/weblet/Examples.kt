@@ -104,12 +104,17 @@ Events and timers
   widget.onTap(id, callback)      id is an element ID or "widget" (whole widget).
                                   On the home screen the widget is one tap target, so use "widget" there.
   Icons: put [SYM_name] in any text, e.g. widget.setText("t", "[SYM_bolt] 80%").
-  widget.notify(title, text, withSound)  Posts a notification (text and withSound optional; withSound true plays a tone).
-                                  Limited to 1 per 10 s and 20 per hour per widget; needs "Allow widget notifications and sounds".
+  widget.onTap(zone, callback)    Zones from the widget's tap zones: left, right, center, top, bottom, topleft ...
+  widget.notify(title, text, opts) Posts a notification. text and opts are optional. opts is true (play a tone) or an object:
+                                  { sound: true, url: "https://...", onClick: function () { ... } }
+                                  Tapping opens the https url, or runs onClick inside the widget's script (silently);
+                                  with no opts a tap opens Weblet. Limited to 1 per 10 s and 20 per hour per widget;
+                                  needs "Allow widget notifications and sounds". In the editor preview it only logs here.
   widget.playSound(name)          Plays a short sound: "notification" (default), "alarm" or "ringtone". 1 per 3 s.
   widget.onUpdate(fn)             Runs on an on-demand update (tap the widget 5 times quickly; needs the "On-demand update action"
                                   setting on). Data is re-fetched first; fn receives the fresh data variables.
   widget.requestUpdate()          Starts an on-demand update from the script (does nothing if the setting is off).
+                                  In the editor use Test update to run your onUpdate handlers.
   widget.setInterval(fn, ms)      Repeats. Minimum 100 ms (home screen updates at most about once a second).
   widget.setTimeout(fn, ms)       Runs once.
   widget.clearInterval(id) / clearTimeout(id)

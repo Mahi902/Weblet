@@ -78,3 +78,8 @@ Scripts can call `widget.notify` and `widget.playSound`; limits and behaviour ar
 | Downloaded update | app cache, `updates/Weblet.apk` |
 
 Nothing leaves the phone except: data-source requests you configured (https), update checks to GitHub, and links you open.
+
+## Release practice
+
+Every release bumps `versionName` / `versionCode` in `app/build.gradle.kts` (and the `BUILDER_NAME` written into exported files),
+and updates the docs in the same commit. The in-app updater compares `versionCode` from the release's `version.json`.

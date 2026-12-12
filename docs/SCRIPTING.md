@@ -4,6 +4,14 @@ Weblet widgets can optionally run JavaScript. A script controls the widget's ele
 live clock, countdown, counter or anything time- or tap-driven, **without a JSON endpoint, network or manually defined
 variables**. Scripting is optional: widgets without a script (static or JSON-powered) behave exactly as before.
 
+## Script editor
+
+Everything in the API below is supported in the editor: syntax highlighting for all `widget.*` calls, a live syntax check, **Run**
+(the same engine as the home screen), **Stop**, **Examples**, **API reference**, and `[SYM_` icon autocomplete inside strings.
+Calls that need a real phone are simulated and logged in the console: `widget.notify` and `widget.playSound` print what they
+would do. **Test update** runs your `widget.onUpdate` handlers, and **Test notification tap** runs the `onClick` of the last
+notification you posted. Tap zones and the 5-tap gesture only exist on the home screen.
+
 ## Quick start
 
 1. Projects → New widget project → open it → **Script → Open script editor**.

@@ -31,7 +31,7 @@ object Highlighter {
     private val api = setOf(
         "widget", "console", "setText", "setValue", "setColor", "setBackground", "show", "hide", "onTap", "getData", "setInterval", "onUpdate", "requestUpdate", "notify", "playSound",
         "clearInterval", "setTimeout", "clearTimeout", "getCurrentTime", "getDate", "pad", "save", "load", "remove",
-        "onInit", "onRender", "onData", "onDestroy", "Math", "Date", "JSON", "Number", "String", "Array", "Object",
+        "onInit", "onRender", "onClick", "sound", "url", "onData", "onDestroy", "Math", "Date", "JSON", "Number", "String", "Array", "Object",
     )
 
     fun apply(text: Editable, dark: Boolean) {
