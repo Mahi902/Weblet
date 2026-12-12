@@ -12,9 +12,9 @@ layouts below are accepted. Unknown files, directories, absolute or `..` paths a
   "author": "",                          // ≤ 60
   "size": { "cols": 2, "rows": 2 },      // 1–4; preferred size, used for previews/thumbnails
   "style": {
-    "background": "#FF1E1E2E",           // #RRGGBB or #AARRGGBB
-    "textColor": "#FFCDD6F4",
-    "accentColor": "#FF89B4FA",
+    "background": "#FFFFF59D",           // #RRGGBB or #AARRGGBB
+    "textColor": "#FF1A1A1A",
+    "accentColor": "#FF8A6D00",
     "cornerRadius": 20,                  // 0–40 dp
     "padding": 14                        // 0–32 dp
   },

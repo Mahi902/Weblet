@@ -46,9 +46,9 @@ fun nowIso(): String =
     SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss'Z'", Locale.US).apply { timeZone = TimeZone.getTimeZone("UTC") }.format(Date())
 
 class Style(
-    var background: String = "#FF1E1E2E",
-    var textColor: String = "#FFCDD6F4",
-    var accentColor: String = "#FF89B4FA",
+    var background: String = "#FFFFF59D",
+    var textColor: String = "#FF1A1A1A",
+    var accentColor: String = "#FF8A6D00",
     var cornerRadius: Int = 20,
     var padding: Int = 14,
     /** Optional gradient end colour; empty = solid [background]. */

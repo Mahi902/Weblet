@@ -47,11 +47,12 @@ class CreditsActivity : AppCompatActivity() {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER
             setPadding(dp(16), dp(32), dp(16), dp(32))
-            background = GradientDrawable().apply { setColor(0xFFFFC400.toInt()) }
+            background = GradientDrawable().apply { setColor(0xFFFFF59D.toInt()) }
                 .apply { cornerRadius = dp(28).toFloat() }
         }
         hero.addView(ImageView(this).apply {
             setImageResource(R.drawable.ic_launcher_foreground)
+            background = GradientDrawable().apply { setColor(0xFF141414.toInt()); cornerRadius = dp(24).toFloat() }
             contentDescription = getString(R.string.app_name)
         }, LinearLayout.LayoutParams(dp(96), dp(96)))
         hero.addView(TextView(this).apply {

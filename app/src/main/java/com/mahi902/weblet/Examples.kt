@@ -12,7 +12,7 @@ object Examples {
     val all = listOf(
         Example(
             "Digital clock", "Live HH:MM:SS from the device clock. Works offline, no JSON needed.",
-            { listOf(Element("spacer", height = 4), big("time", "--:--:--"), small("date", "", "#FF89B4FA"), Element("spacer", height = 4), Element("progress", id = "seconds", height = 6)) },
+            { listOf(Element("spacer", height = 4), big("time", "--:--:--"), small("date", "", "#FF8A6D00"), Element("spacer", height = 4), Element("progress", id = "seconds", height = 6)) },
             """
 // Digital clock: reads the device time every second.
 function tick() {
@@ -29,7 +29,7 @@ widget.setInterval(tick, 1000); // then every second
         ),
         Example(
             "Countdown", "Days, hours and minutes until the next New Year.",
-            { listOf(small("title", "Until New Year", "#FF89B4FA", 13), big("days", "--", 44), small("detail", "")) },
+            { listOf(small("title", "Until New Year", "#FF8A6D00", 13), big("days", "--", 44), small("detail", "")) },
             """
 // Countdown to the next January 1st (local time).
 function update() {
@@ -50,14 +50,14 @@ widget.setInterval(update, 1000);
         ),
         Example(
             "Tap counter", "Tap the widget to count. The number is remembered.",
-            { listOf(small("label", "Taps", "#FF89B4FA", 13), big("count", "0", 48), small("hint", "Tap anywhere")) },
+            { listOf(small("label", "Taps", "#FF8A6D00", 13), big("count", "0", 48), small("hint", "Tap anywhere")) },
             """
 // Counter that survives restarts using widget.save / widget.load.
 let count = parseInt(widget.load("count", "0"), 10) || 0;
 
 function render() {
   widget.setText("count", count);
-  widget.setColor("count", count >= 10 ? "#FFA6E3A1" : "#FFCDD6F4");
+  widget.setColor("count", count >= 10 ? "#FF2E7D32" : "#FF1A1A1A");
 }
 
 widget.onTap("widget", function () {
@@ -71,7 +71,7 @@ render();
         ),
         Example(
             "Day progress", "How much of today has passed, with a progress bar.",
-            { listOf(small("label", "Today", "#FF89B4FA", 13), big("percent", "0%", 36), Element("spacer", height = 6), Element("progress", id = "bar", height = 10)) },
+            { listOf(small("label", "Today", "#FF8A6D00", 13), big("percent", "0%", 36), Element("spacer", height = 6), Element("progress", id = "bar", height = 10)) },
             """
 // Percent of the day elapsed; refreshes every 10 seconds.
 function update() {
@@ -79,7 +79,7 @@ function update() {
   const p = ((t.hours * 3600 + t.minutes * 60 + t.seconds) / 86400) * 100;
   widget.setText("percent", Math.floor(p) + "%");
   widget.setValue("bar", p);
-  widget.setColor("bar", p > 80 ? "#FFF38BA8" : "#FF89B4FA");
+  widget.setColor("bar", p > 80 ? "#FFC62828" : "#FF8A6D00");
 }
 
 update();

@@ -1,19 +1,25 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <style name="Theme.Weblet" parent="Theme.Material3.DayNight.NoActionBar">
-        <item name="colorPrimary">@color/brand_amber_dark</item>
+        <item name="colorPrimary">@color/brand_olive</item>
         <item name="colorOnPrimary">#FFFFFFFF</item>
-        <item name="colorSecondary">@color/brand_amber_dark</item>
         <item name="colorPrimaryContainer">@color/brand_yellow</item>
         <item name="colorOnPrimaryContainer">@color/brand_ink</item>
-        <item name="colorSecondaryContainer">#FFFFE9A3</item>
+        <item name="colorSecondary">@color/brand_olive</item>
+        <item name="colorSecondaryContainer">#FFFFF9C4</item>
         <item name="colorOnSecondaryContainer">@color/brand_ink</item>
+        <item name="colorSurface">#FFFFFEF7</item>
+        <item name="android:colorBackground">#FFFFFEF7</item>
+        <item name="colorOnSurface">@color/brand_ink</item>
+        <item name="colorSurfaceVariant">#FFF1EFD8</item>
+        <item name="colorOnSurfaceVariant">#FF4A4833</item>
+        <item name="colorOutline">#FF7C7A66</item>
     </style>
 
     <style name="Theme.Weblet.Splash" parent="Theme.SplashScreen">
         <item name="windowSplashScreenBackground">@color/splash_bg</item>
         <item name="windowSplashScreenAnimatedIcon">@drawable/ic_launcher_foreground</item>
-        <item name="windowSplashScreenIconBackgroundColor">@color/brand_yellow</item>
+        <item name="windowSplashScreenIconBackgroundColor">@color/splash_bg</item>
         <item name="postSplashScreenTheme">@style/Theme.Weblet</item>
     </style>
 </resources>

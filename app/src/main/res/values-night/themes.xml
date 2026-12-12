@@ -3,10 +3,16 @@
     <style name="Theme.Weblet" parent="Theme.Material3.DayNight.NoActionBar">
         <item name="colorPrimary">@color/brand_yellow</item>
         <item name="colorOnPrimary">@color/brand_ink</item>
-        <item name="colorSecondary">@color/brand_yellow</item>
         <item name="colorPrimaryContainer">@color/brand_yellow</item>
         <item name="colorOnPrimaryContainer">@color/brand_ink</item>
-        <item name="colorSecondaryContainer">#FF4A3A00</item>
-        <item name="colorOnSecondaryContainer">#FFFFE9A3</item>
+        <item name="colorSecondary">@color/brand_yellow</item>
+        <item name="colorSecondaryContainer">#FF3B3708</item>
+        <item name="colorOnSecondaryContainer">#FFFFF59D</item>
+        <item name="colorSurface">#FF141414</item>
+        <item name="android:colorBackground">#FF141414</item>
+        <item name="colorOnSurface">#FFEDEBDD</item>
+        <item name="colorSurfaceVariant">#FF2A2A24</item>
+        <item name="colorOnSurfaceVariant">#FFCFCDBB</item>
+        <item name="colorOutline">#FF8E8C78</item>
     </style>
 </resources>
