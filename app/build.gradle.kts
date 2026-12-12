@@ -11,8 +11,8 @@ android {
         applicationId = "com.mahi902.weblet"
         minSdk = 26
         targetSdk = 34
-        versionCode = 4
-        versionName = "1.3.0"
+        versionCode = 5
+        versionName = "1.4.0"
     }
 
     // One fixed key for every build so each new APK installs over the previous one (CI would otherwise
