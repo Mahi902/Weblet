@@ -133,10 +133,8 @@ object Symbols {
 
     private fun isWord(c: Char) = c.isLetterOrDigit() && c.code < 128 || c == '_'
 
-    /**
-     * Finds the [SYM_...] token the cursor is in or just after: its whole name (the letters on both sides of the
-     * cursor) and every closing bracket after it, so a pick replaces the entire token and never leaves a stray "]".
-     */
+    // Finds the symbol token the cursor is in or just after: its whole name (letters on both sides of the cursor)
+    // and every closing bracket after it, so a pick replaces the entire token and never leaves a stray bracket.
     fun tokenAt(full: String, cursor: Int): Token? {
         if (cursor < 0 || cursor > full.length) return null
         var c = cursor
