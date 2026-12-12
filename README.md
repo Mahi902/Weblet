@@ -54,3 +54,7 @@ values from a JSON endpoint refreshed by WorkManager.
 CI builds a debug APK on every push (Actions → *Build APK* → artifact `weblet-debug-apk`). Locally:
 `gradle testDebugUnitTest assembleDebug` with Gradle 8.7, JDK 17 and Android SDK 34. See [docs/BUILD.md](docs/BUILD.md).
 Requires Android 8.0 (API 26) or newer.
+
+## Credits
+
+Designed and built by [Mahi902](https://github.com/Mahi902). Also shown in-app under the heart icon (Credits).

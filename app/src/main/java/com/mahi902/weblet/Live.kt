@@ -118,7 +118,12 @@ object LiveWidgets {
             val pkg = want[id]
             if (pkg == null || pkg.sha256 != l.sha) { l.runner.stop(); live.remove(id) }
         }
-        for ((id, pkg) in want) if (!live.containsKey(id)) startOne(app, id, pkg)
+        val interactive = try { app.getSystemService(PowerManager::class.java).isInteractive } catch (e: Exception) { true }
+        for ((id, pkg) in want) if (!live.containsKey(id)) {
+            startOne(app, id, pkg)
+            // Don't tick scripts that are (re)started while the screen is off; ACTION_SCREEN_ON resumes them.
+            if (!interactive) live[id]?.runner?.pause()
+        }
     }
 
     private fun startOne(app: Context, id: Int, pkg: LoadedPackage) {
