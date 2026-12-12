@@ -77,7 +77,7 @@
     <string name="save">Save</string>
     <string name="install_local">Install to my library</string>
     <string name="publish_help">Publishing help</string>
-    <string name="publish_help_text">1. Choose Export .weblet. The file is final and cannot be edited later; keep your .wledit to make changes.\n\n2. Upload the .weblet to any HTTPS host (GitHub Pages, releases, S3, your own server).\n\n3. Share the https:// link. Users paste it into Weblet → Add → Import .weblet from URL.\n\n4. Optional one-tap link: weblet://import?url=<your URL, percent-encoded>\n\nTo ship an update, raise the version, export again and replace the file at the same URL; users use Check for update.</string>
+    <string name="publish_help_text">1. Choose Export .weblet. The file is final and cannot be edited later; keep your .wledit to make changes.\n\n2. Upload the .weblet to any HTTPS host (GitHub Pages, releases, S3, your own server).\n\n3. Share the https:// link. Users paste it into Weblet → Add → Import .weblet from URL.\n\n4. Optional one-tap link: weblet://import?url=&lt;your URL, percent-encoded&gt;\n\nTo ship an update, raise the version, export again and replace the file at the same URL; users use Check for update.</string>
     <string name="preview_note">Preview is approximate. The real widget fills whatever space the user gives it.</string>
     <string name="sec_widget">Widget</string>
     <string name="description">Description</string>
