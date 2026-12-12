@@ -38,13 +38,16 @@ object Assets {
  * thumbnails and the image shown inside the Android home-screen widget (RemoteViews cannot host
  * arbitrary views, so a bitmap is the realistic way to support free-form layouts).
  */
+class Rendered(val bitmap: Bitmap, val rects: Map<String, RectF>)
+
 object Renderer {
     private const val MAX_PIXELS = 480_000f // keeps the bitmap well below the RemoteViews memory limit
 
     fun expand(t: String, vars: Map<String, String>): String = Rx.template.replace(t) { vars[it.groupValues[1]] ?: "" }
 
-    fun describe(spec: WidgetSpec, vars: Map<String, String>): String =
-        spec.elements.filter { it.type == "text" }.map { expand(it.text, vars) }.filter { it.isNotBlank() }
+    fun describe(spec: WidgetSpec, vars: Map<String, String>, ov: Overrides? = null): String =
+        spec.elements.filter { it.type == "text" && ov?.elements?.get(it.id)?.visible != false }
+            .map { ov?.elements?.get(it.id)?.text ?: expand(it.text, vars) }.filter { it.isNotBlank() }
             .joinToString(". ").ifBlank { spec.name }
 
     private fun parse(s: String, fallback: Int): Int = try { Color.parseColor(s) } catch (e: Exception) { fallback }
@@ -55,7 +58,12 @@ object Renderer {
         else -> Layout.Alignment.ALIGN_NORMAL
     }
 
-    fun render(spec: WidgetSpec, assets: Map<String, Bitmap>, vars: Map<String, String>, wDp: Float, hDp: Float, density: Float): Bitmap {
+    fun render(spec: WidgetSpec, assets: Map<String, Bitmap>, vars: Map<String, String>, wDp: Float, hDp: Float, density: Float, ov: Overrides? = null): Bitmap =
+        renderLayout(spec, assets, vars, wDp, hDp, density, ov).bitmap
+
+    /** Like [render] but also reports where each element with an ID was drawn (bitmap pixels), for tap hit-testing. */
+    fun renderLayout(spec: WidgetSpec, assets: Map<String, Bitmap>, vars: Map<String, String>, wDp: Float, hDp: Float, density: Float, ov: Overrides? = null): Rendered {
+        val rects = LinkedHashMap<String, RectF>()
         var scale = density
         val area = wDp * hDp * scale * scale
         if (area > MAX_PIXELS) scale *= sqrt(MAX_PIXELS / area)
@@ -68,7 +76,7 @@ object Renderer {
         val st = spec.style
         val rect = RectF(0f, 0f, w.toFloat(), h.toFloat())
         val radius = d(st.cornerRadius.toFloat())
-        c.drawRoundRect(rect, radius, radius, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = parse(st.background, Color.DKGRAY) })
+        c.drawRoundRect(rect, radius, radius, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = parse(ov?.background ?: st.background, Color.DKGRAY) })
         c.clipPath(Path().apply { addRoundRect(rect, radius, radius, Path.Direction.CW) })
 
         val pad = d(st.padding.toFloat())
@@ -77,13 +85,16 @@ object Renderer {
         var y = pad
         for (el in spec.elements) {
             if (y >= h) break
+            val o = if (el.id.isNotEmpty()) ov?.elements?.get(el.id) else null
+            if (o?.visible == false) continue
+            val top = y
             when (el.type) {
                 "text" -> {
-                    val txt = expand(el.text, vars)
+                    val txt = o?.text ?: expand(el.text, vars)
                     if (txt.isNotEmpty()) {
                         val p = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
                             textSize = d(el.textSize.toFloat())
-                            color = parse(el.color.ifEmpty { st.textColor }, Color.WHITE)
+                            color = parse(o?.color ?: el.color.ifEmpty { st.textColor }, Color.WHITE)
                             typeface = if (el.bold) Typeface.DEFAULT_BOLD else Typeface.DEFAULT
                         }
                         val lay = StaticLayout.Builder.obtain(txt, 0, txt.length, p, innerW)
@@ -117,8 +128,23 @@ object Renderer {
                     y += d(9f)
                 }
                 "spacer" -> y += d(el.height.toFloat())
+                "progress" -> {
+                    val hh = d(el.height.toFloat())
+                    val r = hh / 2f
+                    val accent = parse(st.accentColor, Color.GRAY)
+                    c.drawRoundRect(RectF(pad, y, pad + innerW, y + hh), r, r, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = accent; alpha = 60 })
+                    val frac = ((o?.value ?: el.value).coerceIn(0, 100)) / 100f
+                    if (frac > 0f) {
+                        val fw = max(hh, innerW * frac)
+                        c.drawRoundRect(RectF(pad, y, pad + fw, y + hh), r, r, Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                            color = parse(o?.color ?: el.color.ifEmpty { st.accentColor }, accent)
+                        })
+                    }
+                    y += hh + d(6f)
+                }
             }
+            if (el.id.isNotEmpty()) rects[el.id] = RectF(0f, top, w.toFloat(), y)
         }
-        return bmp
+        return Rendered(bmp, rects)
     }
 }

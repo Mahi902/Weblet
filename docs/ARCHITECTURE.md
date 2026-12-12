@@ -3,7 +3,10 @@
 ```
 Model.kt      widget spec, JSON (de)serialization, Validation, limits
 Packages.kt   .weblet/.wledit read & write, safe zip reader, integrity check
-Renderer.kt   spec + variables + images → Bitmap (shared by previews, thumbnails, widget)
+Renderer.kt   spec + variables + script overrides + images → Bitmap (shared by previews, thumbnails, widget)
+ScriptEngine.kt  sandboxed Rhino session + `widget` API (pure JVM, unit-tested)
+Live.kt       script thread, runner, home-screen live updates, foreground service
+ScriptEditorActivity / CodeEditText   code editor, highlighting, Run/Test
 Net.kt        HTTPS download/fetch: size caps, redirect re-validation, private-network block, JSON paths
 Store.kt      library files, project files, widget-id bindings, fetched-data cache
 Widgets.kt    AppWidget providers (2×2, 4×2, 4×1), WidgetUpdater, WorkManager refresh, config activity
@@ -35,7 +38,7 @@ built from the widget's text.
 
 | Threat | Mitigation |
 |---|---|
-| Malicious package executes code | Packages contain JSON + images only. No scripting, WebView, reflection or dex loading. |
+| Malicious package executes code | Packages contain JSON, images and an optional script. Scripts run in a sandboxed interpreter with no host access, time limits and resource caps (see [SCRIPTING.md](SCRIPTING.md)). No WebView, reflection or dex loading. |
 | Zip bombs / traversal | Whitelisted entry names, entry & byte caps counted while inflating, no directories. |
 | Tampered or truncated files | Per-file SHA-256 in manifest, re-checked on every load; exact file-list match. |
 | Oversized/decompression-heavy images | Bounds check before decode, downsampling, 600 KB / 4096 px limits. |
@@ -50,5 +53,6 @@ IP/request timing — the preview shows the host so users can decide.
 ## Known MVP limits
 
 - Text-only data binding (no charts/lists from JSON arrays yet).
-- One tap target per widget; no per-element actions.
+- One tap target per home-screen widget (per-element taps work in the app preview).
+- Script-driven home screen widgets update about once a second while the screen is on.
 - Fonts are system fonts.

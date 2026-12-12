@@ -19,6 +19,7 @@ file that anyone can import from a URL.
 - **Projects tab** – create widgets with a live preview: text, images, dividers, spacers, colors, corner
   radius, padding, `{{variables}}`, an optional HTTPS JSON data source, a tap-to-open link. Projects are stored
   locally as `.wledit` files; open, duplicate, delete, export.
+- **Add to library** – move a finished project into the Library from the editor or the Projects list, with a guide for placing it on the home screen.
 - **Library tab** – installed `.weblet` widgets. Import from a **URL** or a file, preview with full details
   (author, version, SHA-256, exactly which host it contacts) before adding. Check for updates, refresh data, remove, export.
 - **Home screen** – three native AppWidget sizes (Small 2×2, Wide 4×2, Strip 4×1; all resizable). On placement a
@@ -26,16 +27,22 @@ file that anyone can import from a URL.
 - **Install to my library** in the editor builds and installs the `.weblet` locally so you can test on a real home screen.
 - Deep link for developers: `weblet://import?url=<percent-encoded https URL>`.
 
+## Scripting
+
+Widgets can run optional, sandboxed JavaScript (live clocks, countdowns, counters…) with a documented `widget` API, a code editor
+with syntax highlighting, line numbers and a Run/Test button. See [docs/SCRIPTING.md](docs/SCRIPTING.md) and `examples/`.
+
 ## Honest scope
 
 Android widgets run inside the launcher's process through `RemoteViews`, which allows only a small set of
-view classes and no custom code, WebViews or live JavaScript. Weblet therefore does **not** run websites as
-widgets. A widget is a *declarative definition* that Weblet renders itself (to a bitmap shown in an
-`ImageView`), optionally filled with values from a JSON endpoint refreshed by WorkManager. That is what makes
-packages safe to import from the internet: they contain data, never code.
+view classes and no custom code or WebViews. Weblet therefore does **not** run websites as widgets and never runs
+scripts in the launcher. A widget is a *declarative definition* that Weblet renders itself (to a bitmap shown in an
+`ImageView`), optionally driven by a sandboxed script that runs inside Weblet and pushes new frames, and/or filled with
+values from a JSON endpoint refreshed by WorkManager.
 
 ## Documentation
 
+- [docs/SCRIPTING.md](docs/SCRIPTING.md) – widget scripting API, lifecycle, security model, examples
 - [docs/FORMAT.md](docs/FORMAT.md) – `.weblet` / `.wledit` specs, schema, limits, versioning
 - [docs/DISTRIBUTION.md](docs/DISTRIBUTION.md) – how developers publish widgets
 - [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) – rendering, refresh and battery design, security model

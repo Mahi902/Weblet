@@ -2,7 +2,7 @@
 <resources>
     <string name="app_name">Weblet</string>
     <string name="about">About</string>
-    <string name="about_text">%1$s\nFile format version %2$d.\n\nWeblet creates declarative home-screen widgets. .weblet files are finalized, immutable packages; .wledit files are editable projects. Packages never run code.</string>
+    <string name="about_text">%1$s\nFile format version %2$d.\n\nWeblet creates home-screen widgets. .weblet files are finalized, immutable packages; .wledit files are editable projects. Widgets may include an optional sandboxed JavaScript script.</string>
     <string name="tab_library">Library</string>
     <string name="tab_projects">Projects</string>
     <string name="add">Add</string>
@@ -50,7 +50,7 @@
     <string name="info_replace">This replaces the installed version %s.</string>
     <string name="info_updated">Data last updated: %s</string>
     <string name="info_error">Last refresh problem: %s</string>
-    <string name="info_safe">Only this declarative widget definition is imported. No code from the package is ever executed. Preview uses default values.</string>
+    <string name="info_safe">Only the widget definition and, if present, its sandboxed script are imported. A script cannot access files, the network, other widgets or any app data. Preview uses default values.</string>
     <string name="replace">Replace</string>
     <string name="add_to_library">Add to library</string>
     <string name="added_hint">Added. Long-press your home screen → Widgets → Weblet to place it.</string>
@@ -143,4 +143,43 @@
     <string name="fix_before_export">Fix these first</string>
     <string name="installed_title">Installed</string>
     <string name="installed_msg">%1$s v%2$s is in your library. Long-press your home screen → Widgets → Weblet to place it.</string>
+
+    <!-- scripting -->
+    <string name="live_channel">Live widgets</string>
+    <string name="live_title">Weblet live widgets</string>
+    <string name="live_text">Keeping script widgets up to date while the screen is on</string>
+    <string name="sec_script">Script (optional)</string>
+    <string name="script_help">Write JavaScript that controls your widget: clocks, countdowns, counters and more. Give elements an ID, then change them with the widget API. Runs in a sandbox and works offline.</string>
+    <string name="script_none">No script. This widget is static or JSON-powered.</string>
+    <string name="script_lines">Script: %1$d lines</string>
+    <string name="open_script_editor">Open script editor</string>
+    <string name="remove_script">Remove script</string>
+    <string name="script_editor">Script editor</string>
+    <string name="run">Run</string>
+    <string name="stop">Stop</string>
+    <string name="examples">Examples</string>
+    <string name="api_reference">API reference</string>
+    <string name="console_empty">Console. Press Run to test your script. Errors and console.log output appear here.</string>
+    <string name="script_ok">Script is running</string>
+    <string name="script_stopped">Stopped</string>
+    <string name="script_syntax_ok">No syntax errors</string>
+    <string name="example_apply_title">Use this example?</string>
+    <string name="example_apply_msg">This replaces your current script and layout.</string>
+    <string name="element_id">Element ID for scripts (optional)</string>
+    <string name="type_progress">Progress bar</string>
+    <string name="el_progress">Progress: %1$s</string>
+    <string name="progress_value">Value (0–100)</string>
+    <string name="progress_height">Bar height (2–60)</string>
+    <string name="add_to_library_btn">Add to library</string>
+    <string name="add_home_help">How to add to home screen</string>
+    <string name="add_home_title">Add to your home screen</string>
+    <string name="open_library">Open library</string>
+    <string name="place_now">Place it now</string>
+    <string name="pin_unsupported">Your launcher cannot place widgets from inside an app. Follow the steps above instead.</string>
+    <string name="home_steps">1. Go to your home screen and touch and hold an empty spot.\n\n2. Tap Widgets.\n\n3. Find Weblet and pick a size: Small (2×2), Wide (4×2) or Strip (4×1).\n\n4. Touch and hold it, drag it onto your home screen and let go.\n\n5. A list of your library widgets appears. Tap the one you want to show.\n\nTo change which widget it shows, tap an empty or broken widget. Resize by touching and holding it and dragging the handles.</string>
+    <string name="home_steps_script">Script widgets such as live clocks keep updating while the screen is on. Weblet shows a small, silent notification while they run; allow notifications for Weblet, and set battery use to Unrestricted for Weblet if your phone stops the updates.</string>
+    <string name="move_to_library">Add to library</string>
+    <string name="installed_title_lib">Added to library</string>
+    <string name="notif_permission_hint">Allow notifications so live widgets can keep running.</string>
+    <string name="info_script">Script: this widget runs sandboxed JavaScript to update itself (for example a live clock).</string>
 </resources>

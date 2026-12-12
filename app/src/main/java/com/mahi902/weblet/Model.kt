@@ -9,8 +9,8 @@ import java.util.Locale
 import java.util.TimeZone
 
 const val FORMAT_VERSION = 1
-const val APP_VERSION_CODE = 1
-const val BUILDER_NAME = "Weblet 1.0.0"
+const val APP_VERSION_CODE = 2
+const val BUILDER_NAME = "Weblet 1.1.0"
 
 class ValidationException(val problems: List<String>) : Exception(problems.joinToString("; ")) {
     constructor(problem: String) : this(listOf(problem))
@@ -28,6 +28,7 @@ object Limits {
     const val MAX_JSON_RESPONSE = 262_144
     const val MIN_REFRESH = 15
     const val MAX_REFRESH = 1440
+    const val MAX_SCRIPT = 20_000
 }
 
 object Rx {
@@ -37,6 +38,7 @@ object Rx {
     val varName = Regex("^[A-Za-z][A-Za-z0-9_]{0,31}$")
     val path = Regex("^[A-Za-z0-9_-]+(\\.[A-Za-z0-9_-]+)*$")
     val template = Regex("\\{\\{\\s*([A-Za-z][A-Za-z0-9_]{0,31})\\s*\\}\\}")
+    val elementId = Regex("^[A-Za-z][A-Za-z0-9_-]{0,31}$")
     val asset = Regex("^assets/[A-Za-z0-9._-]{1,64}\\.(png|jpg|jpeg|webp)$")
 }
 
@@ -51,7 +53,7 @@ class Style(
     var padding: Int = 14,
 )
 
-/** One layout element. type is one of: text, image, divider, spacer. */
+/** One layout element. type is one of: text, image, divider, spacer, progress. [id] lets scripts address it. */
 class Element(
     var type: String,
     var text: String = "",
@@ -62,6 +64,8 @@ class Element(
     var maxLines: Int = 3,
     var asset: String = "",
     var height: Int = 40,
+    var id: String = "",
+    var value: Int = 0,
 )
 
 class VarDef(var name: String, var path: String, var default: String = "")
@@ -82,6 +86,7 @@ class WidgetSpec(
     val elements: MutableList<Element> = mutableListOf(),
     var data: DataSource = DataSource(),
     var tapUrl: String = "",
+    var script: String = "",
 )
 
 // ---------------------------------------------------------------- JSON
@@ -95,8 +100,13 @@ fun Element.toJson(): JSONObject {
         }
         "image" -> o.put("asset", asset).put("height", height).put("align", align)
         "spacer" -> o.put("height", height)
+        "progress" -> {
+            o.put("value", value).put("height", height)
+            if (color.isNotEmpty()) o.put("color", color)
+        }
         else -> {}
     }
+    if (id.isNotEmpty()) o.put("id", id)
     return o
 }
 
@@ -116,10 +126,11 @@ fun WidgetSpec.toJson(): JSONObject {
     data.vars.forEach { vars.put(JSONObject().put("name", it.name).put("path", it.path).put("default", it.default)) }
     o.put("data", JSONObject().put("url", data.url).put("refreshMinutes", data.refreshMinutes).put("vars", vars))
     o.put("tapUrl", tapUrl)
+    if (script.isNotEmpty()) o.put("script", script)
     return o
 }
 
-private val ELEMENT_TYPES = setOf("text", "image", "divider", "spacer")
+private val ELEMENT_TYPES = setOf("text", "image", "divider", "spacer", "progress")
 
 /** Structural parse. Throws [ValidationException] for malformed JSON shapes; semantic rules live in [Validation]. */
 fun parseWidget(o: JSONObject): WidgetSpec {
@@ -137,6 +148,7 @@ fun parseWidget(o: JSONObject): WidgetSpec {
                 st.getInt("cornerRadius"), st.getInt("padding"),
             ),
             tapUrl = o.optString("tapUrl", ""),
+            script = o.optString("script", ""),
         )
         val els = o.optJSONArray("elements") ?: JSONArray()
         for (i in 0 until els.length()) {
@@ -152,7 +164,9 @@ fun parseWidget(o: JSONObject): WidgetSpec {
                 color = e.optString("color", ""),
                 maxLines = e.optInt("maxLines", 3),
                 asset = e.optString("asset", ""),
-                height = e.optInt("height", if (type == "spacer") 8 else 40),
+                height = e.optInt("height", if (type == "spacer" || type == "progress") 8 else 40),
+                id = e.optString("id", ""),
+                value = e.optInt("value", 0),
             )
         }
         val d = o.optJSONObject("data")
@@ -214,8 +228,14 @@ object Validation {
         }
         if (s.tapUrl.isNotEmpty() && !isHttps(s.tapUrl)) p += "Tap URL must be a valid https:// address"
 
+        if (s.script.length > Limits.MAX_SCRIPT) p += "Script is too long (max ${Limits.MAX_SCRIPT} characters)"
+        val ids = s.elements.map { it.id }.filter { it.isNotEmpty() }
+        if (ids.toSet().size != ids.size) p += "Element IDs must be unique"
         s.elements.forEachIndexed { i, e ->
             val n = i + 1
+            if (e.id.isNotEmpty() && (!Rx.elementId.matches(e.id) || e.id == "widget")) {
+                p += "Element $n: ID must be letters, digits, _ or - (start with a letter, max 32) and not 'widget'"
+            }
             when (e.type) {
                 "text" -> {
                     if (e.text.length > Limits.MAX_TEXT) p += "Element $n: text is too long"
@@ -233,6 +253,11 @@ object Validation {
                     if (e.align !in setOf("start", "center", "end")) p += "Element $n: invalid alignment"
                 }
                 "spacer" -> if (e.height !in 1..100) p += "Element $n: spacer height must be 1–100"
+                "progress" -> {
+                    if (e.value !in 0..100) p += "Element $n: progress value must be 0–100"
+                    if (e.height !in 2..60) p += "Element $n: progress height must be 2–60"
+                    if (e.color.isNotEmpty() && !Rx.color.matches(e.color)) p += "Element $n: invalid color"
+                }
                 "divider" -> {}
                 else -> p += "Element $n: unknown type"
             }
@@ -244,6 +269,7 @@ object Validation {
         val p = mutableListOf<String>()
         if (!Rx.id.matches(id)) p += "Widget ID must be 1–64 characters: a-z, 0-9, '.', '_' or '-', starting with a letter or digit"
         if (!Rx.version.matches(version)) p += "Version must look like 1.0.0"
-        return p + validate(s, assets)
+        val script = if (s.script.isNotBlank()) ScriptEngine.check(s.script)?.let { listOf("Script line ${it.line}: ${it.message}") } ?: emptyList() else emptyList()
+        return p + validate(s, assets) + script
     }
 }

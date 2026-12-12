@@ -1,6 +1,9 @@
 package com.mahi902.weblet
 
+import android.Manifest
 import android.content.Intent
+import android.content.pm.PackageManager
+import android.os.Build
 import android.graphics.Bitmap
 import android.net.Uri
 import android.os.Bundle
@@ -36,8 +39,11 @@ class MainActivity : AppCompatActivity() {
     private lateinit var progress: ProgressBar
     private lateinit var root: FrameLayout
     private var tab = 0
+    private lateinit var tabsView: TabLayout
     private val io = Executors.newSingleThreadExecutor()
     private var pendingSave: ByteArray? = null
+
+    private val notifPerm = registerForActivityResult(ActivityResultContracts.RequestPermission()) { }
 
     private val pickFile = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri -> if (uri != null) importFile(uri) }
     private val saveFile = registerForActivityResult(ActivityResultContracts.CreateDocument("application/octet-stream")) { uri ->
@@ -61,7 +67,7 @@ class MainActivity : AppCompatActivity() {
             title = getString(R.string.app_name)
             menu.add(getString(R.string.about)).setOnMenuItemClickListener { showAbout(); true }
         })
-        val tabs = TabLayout(this).apply {
+        tabsView = TabLayout(this).apply {
             addTab(newTab().setText(R.string.tab_library))
             addTab(newTab().setText(R.string.tab_projects))
             addOnTabSelectedListener(object : TabLayout.OnTabSelectedListener {
@@ -70,7 +76,7 @@ class MainActivity : AppCompatActivity() {
                 override fun onTabReselected(t: TabLayout.Tab) {}
             })
         }
-        column.addView(tabs)
+        column.addView(tabsView)
 
         val content = FrameLayout(this)
         val list = RecyclerView(this).apply {
@@ -111,10 +117,26 @@ class MainActivity : AppCompatActivity() {
     override fun onResume() {
         super.onResume()
         reload()
+        try { LiveService.refresh(this) } catch (e: Exception) { }
+        maybeAskNotifications()
+    }
+
+    /** Live script widgets run in a foreground service; on Android 13+ its notification needs permission. */
+    private fun maybeAskNotifications() {
+        if (Build.VERSION.SDK_INT < 33) return
+        if (checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED) return
+        val prefs = getSharedPreferences("weblet_ui", MODE_PRIVATE)
+        if (prefs.getBoolean("asked_notif", false)) return
+        if (store.listLibrary().none { it.spec.script.isNotBlank() }) return
+        prefs.edit().putBoolean("asked_notif", true).apply()
+        Snackbar.make(root, R.string.notif_permission_hint, Snackbar.LENGTH_LONG).show()
+        notifPerm.launch(Manifest.permission.POST_NOTIFICATIONS)
     }
 
     /** weblet://import?url=https%3A%2F%2Fexample.com%2Fwidget.weblet  — lets developers publish "Add to Weblet" links. */
     private fun handleIntent(i: Intent?) {
+        val wantTab = i?.getIntExtra("tab", -1) ?: -1
+        if (wantTab >= 0) { i?.removeExtra("tab"); tab = wantTab; tabsView.getTabAt(wantTab)?.select(); reload() }
         val data = i?.data ?: return
         if (data.scheme == "weblet" && data.host == "import") {
             val url = data.getQueryParameter("url")
@@ -194,6 +216,7 @@ class MainActivity : AppCompatActivity() {
             menu.add(0, 3, 2, getString(R.string.check_update)).isEnabled = store.sourceUrl(pkg.id) != null
             menu.add(0, 4, 3, getString(R.string.export_weblet))
             menu.add(0, 5, 4, getString(R.string.remove))
+            menu.add(0, 6, 5, getString(R.string.add_home_help))
             setOnMenuItemClickListener {
                 when (it.itemId) {
                     1 -> showPackage(pkg, null, null)
@@ -201,8 +224,9 @@ class MainActivity : AppCompatActivity() {
                     3 -> store.sourceUrl(pkg.id)?.let { u -> downloadAndPreview(u) }
                     4 -> store.webletBytes(pkg.id)?.let { b -> export(b, "${pkg.id}-${pkg.version}.weblet") }
                     5 -> confirm(getString(R.string.remove_title, pkg.spec.name), getString(R.string.remove_msg)) {
-                        store.removeWeblet(pkg.id); WidgetUpdater.updateAll(this@MainActivity); reload()
+                        store.removeWeblet(pkg.id); WidgetUpdater.updateAll(this@MainActivity); LiveService.refresh(this@MainActivity); reload()
                     }
+                    6 -> showHomeScreenGuide(pkg.spec)
                 }
                 true
             }
@@ -215,6 +239,7 @@ class MainActivity : AppCompatActivity() {
             menu.add(0, 2, 1, getString(R.string.duplicate))
             menu.add(0, 3, 2, getString(R.string.export_wledit))
             menu.add(0, 4, 3, getString(R.string.delete))
+            menu.add(0, 5, 1, getString(R.string.move_to_library))
             setOnMenuItemClickListener {
                 when (it.itemId) {
                     1 -> openEditor(p.projectId)
@@ -228,10 +253,27 @@ class MainActivity : AppCompatActivity() {
                     4 -> confirm(getString(R.string.delete_title, p.spec.name), getString(R.string.delete_msg)) {
                         store.deleteProject(p.projectId); reload()
                     }
+                    5 -> addProjectToLibrary(p)
                 }
                 true
             }
         }.show()
+    }
+
+    private fun addProjectToLibrary(p: Project) {
+        try {
+            val pkg = installProject(this, store, p)
+            tab = 0; tabsView.getTabAt(0)?.select(); reload()
+            MaterialAlertDialogBuilder(this).setTitle(R.string.installed_title_lib)
+                .setMessage(getString(R.string.installed_msg, pkg.spec.name, pkg.version))
+                .setNeutralButton(R.string.add_home_help) { _, _ -> showHomeScreenGuide(pkg.spec) }
+                .setPositiveButton(R.string.close, null).show()
+            maybeAskNotifications()
+        } catch (e: ValidationException) {
+            showError(getString(R.string.fix_before_export), e)
+        } catch (e: Exception) {
+            showError(getString(R.string.export_failed), e)
+        }
     }
 
     private fun confirm(title: String, msg: String, ok: () -> Unit) {
@@ -357,6 +399,7 @@ class MainActivity : AppCompatActivity() {
         lines += ""
         lines += getString(R.string.info_id, pkg.id)
         lines += getString(R.string.info_size, spec.cols, spec.rows)
+        if (spec.script.isNotBlank()) lines += getString(R.string.info_script)
         lines += if (d.url.isNotEmpty() && d.vars.isNotEmpty()) getString(R.string.info_network, hostOf(d.url), d.refreshMinutes)
         else getString(R.string.info_no_network)
         if (spec.tapUrl.isNotEmpty()) lines += getString(R.string.info_tap, spec.tapUrl)
@@ -382,7 +425,9 @@ class MainActivity : AppCompatActivity() {
                 store.installWeblet(bytes, pkg, source)
                 WidgetUpdater.updateAll(this)
                 if (d.url.isNotEmpty()) Refresh.now(this, true)
-                tab = 0; reload()
+                LiveService.refresh(this)
+                tab = 0; tabsView.getTabAt(0)?.select(); reload()
+                maybeAskNotifications()
                 snack(getString(R.string.added_hint))
             }.setNegativeButton(android.R.string.cancel, null)
         } else {

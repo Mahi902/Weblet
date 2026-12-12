@@ -23,14 +23,17 @@ layouts below are accepted. Unknown files, directories, absolute or `..` paths a
       "align": "start|center|end", "color": "#FF...", "maxLines": 2 },   // size 8–64, maxLines 1–10, color optional
     { "type": "image", "asset": "assets/logo.png", "height": 48, "align": "start" },  // height 8–200
     { "type": "divider" },
-    { "type": "spacer", "height": 8 }                                    // 1–100
+    { "type": "spacer", "height": 8 },                                   // 1–100
+    { "type": "progress", "value": 40, "height": 8, "color": "#FF..." }  // value 0–100, height 2–60
+    // text, image and progress elements may carry "id": "time" (letters/digits/_/-, ≤ 32, unique, not "widget") for scripts
   ],
   "data": {                              // optional
     "url": "https://api.example.com/x.json",   // https only; "" for static widgets
     "refreshMinutes": 60,                      // 15–1440
     "vars": [ { "name": "name", "path": "user.name", "default": "world" } ]   // ≤ 16
   },
-  "tapUrl": "https://example.com"        // optional https link opened on tap; "" opens Weblet
+  "tapUrl": "https://example.com",       // optional https link opened on tap; "" opens Weblet
+  "script": "widget.setText('time', 'hi');"   // optional JavaScript, ≤ 20,000 chars, see SCRIPTING.md
 }
 ```
 
@@ -99,6 +102,13 @@ my-widget.wledit
 Projects may be incomplete (drafts); full validation runs at export/install. Opening a `.wledit` from a file
 always creates a **new local project** (fresh `projectId`) and never overwrites an existing one. Unused
 assets are dropped on save.
+
+## Scripts
+
+`script` is optional. Files with a script declare `minAppVersion: 2` (older app versions refuse them with a clear
+message); files without one stay `minAppVersion: 1` and are byte-identical to before. The script is part of
+`widget.json`, so the SHA-256 integrity check covers it. `.wledit` stores it in `project.json`; `.weblet` packages carry
+it unchanged. See [SCRIPTING.md](SCRIPTING.md).
 
 ## Versioning & compatibility
 

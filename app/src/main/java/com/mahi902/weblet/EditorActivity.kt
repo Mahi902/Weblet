@@ -1,6 +1,7 @@
 package com.mahi902.weblet
 
 import android.graphics.Bitmap
+import android.content.Intent
 import android.graphics.BitmapFactory
 import android.net.Uri
 import android.os.Build
@@ -46,6 +47,7 @@ class EditorActivity : AppCompatActivity() {
     private var pendingImage: Element? = null
     private var pendingSave: ByteArray? = null
     private val previewRunnable = Runnable { refreshPreview() }
+    private var reloadOnResume = false
 
     private val pickImage = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         val el = pendingImage
@@ -77,6 +79,14 @@ class EditorActivity : AppCompatActivity() {
     override fun onPause() {
         super.onPause()
         if (::project.isInitialized) save(false)
+    }
+
+    override fun onResume() {
+        super.onResume()
+        if (reloadOnResume && ::project.isInitialized) {
+            reloadOnResume = false
+            store.loadProject(project.projectId)?.let { project = it; bitmaps.clear(); buildUi(); refreshPreview() }
+        }
     }
 
     private fun save(toast: Boolean): Boolean = try {
@@ -125,6 +135,17 @@ class EditorActivity : AppCompatActivity() {
         holder.addView(preview, FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, android.view.Gravity.CENTER))
         c.addView(holder, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
         c.addView(hintText(getString(R.string.preview_note)))
+        val actions = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        actions.addView(MaterialButton(this).apply {
+            text = getString(R.string.add_to_library_btn)
+            setIconResource(android.R.drawable.ic_menu_add)
+            setOnClickListener { installLocal() }
+        })
+        actions.addView(MaterialButton(this, null, com.google.android.material.R.attr.materialButtonOutlinedStyle).apply {
+            text = getString(R.string.add_home_help)
+            setOnClickListener { showHomeScreenGuide(project.spec) }
+        }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { leftMargin = dp(8) })
+        c.addView(android.widget.HorizontalScrollView(this).apply { addView(actions) })
 
         val s = project.spec
 
@@ -153,6 +174,24 @@ class EditorActivity : AppCompatActivity() {
             setOnClickListener { addElementMenu(it) }
         }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(8) })
         rebuildElements()
+
+        c.addView(section(R.string.sec_script))
+        c.addView(hintText(getString(R.string.script_help)))
+        c.addView(hintText(if (s.script.isBlank()) getString(R.string.script_none) else getString(R.string.script_lines, s.script.lines().size)))
+        val scriptRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        scriptRow.addView(MaterialButton(this).apply {
+            text = getString(R.string.open_script_editor)
+            setOnClickListener {
+                save(false)
+                reloadOnResume = true
+                startActivity(Intent(this@EditorActivity, ScriptEditorActivity::class.java).putExtra(EXTRA_ID, project.projectId))
+            }
+        })
+        if (s.script.isNotBlank()) scriptRow.addView(MaterialButton(this, null, com.google.android.material.R.attr.materialButtonOutlinedStyle).apply {
+            text = getString(R.string.remove_script)
+            setOnClickListener { s.script = ""; save(false); buildUi(); refreshPreview() }
+        }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { leftMargin = dp(8) })
+        c.addView(android.widget.HorizontalScrollView(this).apply { addView(scriptRow) })
 
         c.addView(section(R.string.sec_data))
         c.addView(hintText(getString(R.string.data_help)))
@@ -225,6 +264,7 @@ class EditorActivity : AppCompatActivity() {
         "text" -> getString(R.string.el_text, el.text.replace('\n', ' ').take(32))
         "image" -> getString(R.string.el_image, el.asset.removePrefix("assets/"))
         "divider" -> getString(R.string.el_divider)
+        "progress" -> getString(R.string.el_progress, el.id.ifEmpty { "${el.value}%" })
         else -> getString(R.string.el_spacer, el.height)
     }
 
@@ -265,6 +305,7 @@ class EditorActivity : AppCompatActivity() {
             menu.add(0, 2, 1, R.string.type_image)
             menu.add(0, 3, 2, R.string.type_divider)
             menu.add(0, 4, 3, R.string.type_spacer)
+            menu.add(0, 5, 4, R.string.type_progress)
             setOnMenuItemClickListener {
                 val els = project.spec.elements
                 when (it.itemId) {
@@ -275,6 +316,7 @@ class EditorActivity : AppCompatActivity() {
                     }
                     3 -> { els += Element("divider"); rebuildElements(); schedulePreview() }
                     4 -> { els += Element("spacer", height = 8); rebuildElements(); schedulePreview() }
+                    5 -> { els += Element("progress", height = 8, value = 40); rebuildElements(); schedulePreview() }
                 }
                 true
             }
@@ -289,7 +331,16 @@ class EditorActivity : AppCompatActivity() {
 
     private fun editElement(el: Element) {
         val box = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(24), dp(8), dp(24), dp(8)) }
+        if (el.type == "text" || el.type == "image" || el.type == "progress") {
+            box.addView(field(getString(R.string.element_id), el.id,
+                validator = { if (it.isEmpty() || (Rx.elementId.matches(it) && it != "widget")) null else "Letters, digits, _ or - (start with a letter)" }) { el.id = it.trim() })
+        }
         when (el.type) {
+            "progress" -> {
+                box.addView(intField(getString(R.string.progress_value), el.value, 0, 100) { el.value = it; schedulePreview() })
+                box.addView(intField(getString(R.string.progress_height), el.height, 2, 60) { el.height = it; schedulePreview() })
+                box.addView(colorField(getString(R.string.color_override), el.color, allowEmpty = true) { el.color = it; schedulePreview() })
+            }
             "text" -> {
                 box.addView(field(getString(R.string.text_content), el.text, multiline = true,
                     validator = { if (it.length > Limits.MAX_TEXT) "Too long" else null }) { el.text = it; schedulePreview() })
@@ -422,15 +473,21 @@ class EditorActivity : AppCompatActivity() {
         showError(getString(R.string.fix_before_export), e); null
     }
 
+    /** Moves the widget from Projects into the Library (the editable project is kept). */
     private fun installLocal() {
-        val bytes = buildWeblet() ?: return
+        if (!save(false)) return
         try {
-            val pkg = Packages.readWeblet(bytes)
-            Assets.decodeAll(pkg.assets)
-            store.installWeblet(bytes, pkg, null)
-            WidgetUpdater.updateAll(this)
-            if (pkg.spec.data.url.isNotEmpty()) Refresh.now(this, true)
-            showMessage(getString(R.string.installed_title), getString(R.string.installed_msg, pkg.spec.name, pkg.version))
+            val pkg = installProject(this, store, project)
+            MaterialAlertDialogBuilder(this).setTitle(R.string.installed_title_lib)
+                .setMessage(getString(R.string.installed_msg, pkg.spec.name, pkg.version))
+                .setPositiveButton(R.string.open_library) { _, _ ->
+                    startActivity(Intent(this, MainActivity::class.java).putExtra("tab", 0).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP))
+                    finish()
+                }
+                .setNeutralButton(R.string.add_home_help) { _, _ -> showHomeScreenGuide(pkg.spec) }
+                .setNegativeButton(R.string.close, null).show()
+        } catch (e: ValidationException) {
+            showError(getString(R.string.fix_before_export), e)
         } catch (e: Exception) {
             showError(getString(R.string.export_failed), e)
         }

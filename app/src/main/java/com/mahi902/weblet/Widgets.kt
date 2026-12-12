@@ -46,13 +46,13 @@ object WidgetUpdater {
     }
 
     /** Renders a package with its defaults overlaid by the last fetched values. */
-    fun renderPackage(ctx: Context, store: Store, pkg: LoadedPackage, wDp: Float, hDp: Float, density: Float): Bitmap {
+    fun renderPackage(ctx: Context, store: Store, pkg: LoadedPackage, wDp: Float, hDp: Float, density: Float, ov: Overrides? = null): Bitmap {
         val bitmaps = Assets.decodeAll(pkg.assets)
         val vars = pkg.spec.data.vars.associate { it.name to it.default } + (store.loadVars(pkg.id)?.vars ?: emptyMap())
-        return Renderer.render(pkg.spec, bitmaps, vars, wDp, hDp, density)
+        return Renderer.render(pkg.spec, bitmaps, vars, wDp, hDp, density, ov)
     }
 
-    private fun sizeDp(ctx: Context, mgr: AppWidgetManager, id: Int): Pair<Float, Float> {
+    internal fun sizeDp(ctx: Context, mgr: AppWidgetManager, id: Int): Pair<Float, Float> {
         val o = mgr.getAppWidgetOptions(id)
         val portrait = ctx.resources.configuration.orientation != Configuration.ORIENTATION_LANDSCAPE
         var w = o.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 0)
@@ -80,11 +80,12 @@ object WidgetUpdater {
         return PendingIntent.getActivity(ctx, id, i, immutable())
     }
 
-    fun update(ctx: Context, mgr: AppWidgetManager, id: Int) {
+    fun update(ctx: Context, mgr: AppWidgetManager, id: Int, fromLive: Boolean = false) {
         val store = Store(ctx)
         val rv = RemoteViews(ctx.packageName, R.layout.widget_view)
         val webletId = store.boundId(id)
         val pkg = webletId?.let { store.loadWeblet(it) }
+        val scripted = pkg?.spec?.script?.isNotBlank() == true
 
         fun message(res: Int) {
             rv.setViewVisibility(R.id.widget_image, View.GONE)
@@ -98,12 +99,20 @@ object WidgetUpdater {
         } else {
             try {
                 val (w, h) = sizeDp(ctx, mgr, id)
-                val bmp = renderPackage(ctx, store, pkg, w, h, ctx.resources.displayMetrics.density)
+                val ov = if (scripted) LiveWidgets.overridesFor(id) else null
+                val bmp = renderPackage(ctx, store, pkg, w, h, ctx.resources.displayMetrics.density, ov)
                 val vars = pkg.spec.data.vars.associate { it.name to it.default } + (store.loadVars(pkg.id)?.vars ?: emptyMap())
                 rv.setViewVisibility(R.id.widget_msg, View.GONE)
                 rv.setViewVisibility(R.id.widget_image, View.VISIBLE)
                 rv.setImageViewBitmap(R.id.widget_image, bmp)
-                rv.setContentDescription(R.id.widget_image, Renderer.describe(pkg.spec, vars))
+                rv.setContentDescription(R.id.widget_image, Renderer.describe(pkg.spec, vars, ov))
+                if (scripted && LiveWidgets.hasWidgetTap(id)) {
+                    val bi = Intent(ctx, TapReceiver::class.java).setAction("com.mahi902.weblet.TAP")
+                        .putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id)
+                    rv.setOnClickPendingIntent(R.id.widget_root, PendingIntent.getBroadcast(ctx, id, bi, immutable()))
+                    mgr.updateAppWidget(id, rv)
+                    return
+                }
                 val tap = if (Validation.isHttps(pkg.spec.tapUrl)) {
                     Intent(Intent.ACTION_VIEW, Uri.parse(pkg.spec.tapUrl)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                 } else {
@@ -115,6 +124,7 @@ object WidgetUpdater {
             }
         }
         mgr.updateAppWidget(id, rv)
+        if (scripted && !fromLive) LiveWidgets.sync(ctx)
     }
 }
 
@@ -159,6 +169,7 @@ class RefreshWorker(c: Context, p: WorkerParameters) : Worker(c, p) {
                 store.saveFetch(id, null, e.message ?: "Fetch failed")
             }
         }
+        LiveWidgets.notifyData()
         WidgetUpdater.updateAll(ctx)
         return Result.success()
     }
@@ -179,6 +190,7 @@ open class BaseProvider : AppWidgetProvider() {
     override fun onDeleted(context: Context, ids: IntArray) {
         val s = Store(context)
         ids.forEach { s.unbind(it) }
+        LiveService.refresh(context)
     }
 
     override fun onDisabled(context: Context) {
@@ -248,6 +260,7 @@ class WidgetConfigActivity : AppCompatActivity() {
         store.bind(widgetId, pkg.id)
         WidgetUpdater.update(this, AppWidgetManager.getInstance(this), widgetId)
         if (pkg.spec.data.url.isNotEmpty()) Refresh.now(this, false)
+        if (pkg.spec.script.isNotBlank()) LiveService.refresh(this)
         setResult(Activity.RESULT_OK, Intent().putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, widgetId))
         finish()
     }
