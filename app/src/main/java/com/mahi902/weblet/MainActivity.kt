@@ -69,12 +69,16 @@ class MainActivity : AppCompatActivity() {
             title = getString(R.string.app_name)
             subtitle = getString(R.string.launch_tagline)
             navigationIcon = icon(R.drawable.ic_widgets, com.google.android.material.R.attr.colorPrimary)
-            menu.add(getString(R.string.credits)).setIcon(icon(R.drawable.ic_favorite, com.google.android.material.R.attr.colorOnSurface))
-                .setShowAsAction(android.view.MenuItem.SHOW_AS_ACTION_ALWAYS)
-                .setOnMenuItemClickListener { startActivity(Intent(this@MainActivity, CreditsActivity::class.java)); true }
-            menu.add(getString(R.string.about)).setIcon(icon(R.drawable.ic_info, com.google.android.material.R.attr.colorOnSurface))
-                .setShowAsAction(android.view.MenuItem.SHOW_AS_ACTION_ALWAYS)
-                .setOnMenuItemClickListener { showAbout(); true }
+            menu.add(getString(R.string.credits)).apply {
+                setIcon(icon(R.drawable.ic_favorite, com.google.android.material.R.attr.colorOnSurface))
+                setShowAsAction(android.view.MenuItem.SHOW_AS_ACTION_ALWAYS)
+                setOnMenuItemClickListener { startActivity(Intent(this@MainActivity, CreditsActivity::class.java)); true }
+            }
+            menu.add(getString(R.string.about)).apply {
+                setIcon(icon(R.drawable.ic_info, com.google.android.material.R.attr.colorOnSurface))
+                setShowAsAction(android.view.MenuItem.SHOW_AS_ACTION_ALWAYS)
+                setOnMenuItemClickListener { showAbout(); true }
+            }
         })
         tabsView = TabLayout(this).apply {
             addTab(newTab().setText(R.string.tab_library).setIcon(R.drawable.ic_library))
