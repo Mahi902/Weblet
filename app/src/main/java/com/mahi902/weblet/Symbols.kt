@@ -145,8 +145,8 @@ object Symbols {
             if (busy || !et.hasFocus()) { popup.dismiss(); return }
             val cursor = et.selectionStart
             if (cursor < 0) { popup.dismiss(); return }
-            val text = et.text.toString()
-            val m = open.find(text.substring(0, cursor))
+            val full = et.text.toString()
+            val m = open.find(full.substring(0, cursor))
             if (m == null) { popup.dismiss(); return }
             val results = search(m.groupValues[1])
             if (results.isEmpty()) { popup.dismiss(); return }
@@ -170,7 +170,7 @@ object Symbols {
             })
             popup.setOnItemClickListener { _, _, pos, _ ->
                 val chosen = results[pos]
-                val after = text.substring(cursor)
+                val after = full.substring(cursor)
                 val end = cursor + (tail.find(after)?.value?.length ?: 0)
                 busy = true
                 et.text.replace(m.range.first, end, "[SYM_$chosen]")
