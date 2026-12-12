@@ -65,11 +65,19 @@ h1{font-size:clamp(40px,7vw,76px);line-height:1.02;letter-spacing:-.04em;margin:
 body.notandroid .desk{display:block}
 
 /* phone demo */
-.stage{position:relative;display:flex;justify-content:center}
-.phone{width:min(340px,100%);aspect-ratio:9/17.5;border-radius:42px;padding:12px;background:#0c0c0c;box-shadow:var(--shadow),0 0 0 2px #2a2a2a inset;position:relative}
-.screen{height:100%;border-radius:32px;overflow:hidden;position:relative;padding:34px 16px 16px;
-  background:radial-gradient(120% 80% at 20% 0%,#9ad0ff 0%,transparent 55%),radial-gradient(100% 70% at 100% 100%,#ffb4d8 0%,transparent 55%),linear-gradient(160deg,#3b5bdb,#7048e8)}
-.notch{position:absolute;top:10px;left:50%;transform:translateX(-50%);width:72px;height:18px;border-radius:12px;background:#0c0c0c}
+.stage{position:relative;display:flex;flex-direction:column;align-items:center}
+.phone{width:min(340px,100%);aspect-ratio:9/18;border-radius:38px;padding:12px;background:#0c0c0c;box-shadow:var(--shadow),0 0 0 2px #2a2a2a inset;position:relative}
+.screen{height:100%;border-radius:32px;overflow:hidden;position:relative;padding:46px 14px 14px;
+  background:radial-gradient(75% 42% at 78% 6%,rgba(255,245,157,.38),transparent 62%),radial-gradient(65% 38% at 8% 96%,rgba(255,238,88,.2),transparent 62%),radial-gradient(40% 25% at 90% 60%,rgba(255,245,157,.08),transparent 70%),linear-gradient(172deg,#211f14,#0d0d0b)}
+.cam{position:absolute;top:13px;left:50%;transform:translateX(-50%);width:11px;height:11px;border-radius:50%;background:#050505;box-shadow:0 0 0 2px #1b1b1b}
+.sbar{position:absolute;top:10px;left:22px;right:22px;display:flex;justify-content:space-between;font-size:11px;font-weight:650;color:#efeddd}
+.sbar span:last-child{display:flex;gap:5px;align-items:center}
+.sbar i{display:block;width:13px;height:8px;border-radius:2px;background:#efeddd}
+.sbar i:first-child{clip-path:polygon(0 100%,100% 100%,100% 0)}
+.gest{position:absolute;bottom:7px;left:50%;transform:translateX(-50%);width:34%;height:4px;border-radius:4px;background:rgba(255,255,255,.65)}
+.dock{position:absolute;left:14px;right:14px;bottom:22px;display:flex;justify-content:space-around;padding:10px;border-radius:24px;background:rgba(255,255,255,.1);backdrop-filter:blur(6px)}
+.dock b{width:42px;height:42px;border-radius:14px;background:rgba(255,255,255,.16)}
+.dock b:nth-child(2){background:rgba(255,245,157,.85)}
 .grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .w{border-radius:22px;background:#fff59d;color:#1a1a1a;padding:14px;box-shadow:0 8px 20px -8px rgba(0,0,0,.35);user-select:none}
 .w.wide{grid-column:1/3}
@@ -80,8 +88,8 @@ body.notandroid .desk{display:block}
 .bar i{display:block;height:100%;background:#8a6d00;border-radius:9px;transition:width .4s}
 .w.dark{background:#1a1a1a;color:#fff59d}.w.dark .lbl{color:#c9be66}.w.dark .sm{color:#cfcab0}
 .w.tap{cursor:pointer;transition:transform .08s}.w.tap:active{transform:scale(.96)}
-.hint{position:absolute;bottom:-34px;left:0;right:0;text-align:center;font-size:13px;color:var(--muted)}
-@media(max-width:900px){.hint{position:static;margin-top:14px}}
+.hint{margin-top:18px;text-align:center;font-size:13px;color:var(--muted);display:flex;gap:8px;align-items:center;justify-content:center}
+.hint svg{width:16px;height:16px;color:#3ddc84}
 
 /* sections */
 section{padding:72px 0}
@@ -159,7 +167,7 @@ footer a{color:var(--ink);font-weight:600}
       <p class="lead">Design your Android home screen widgets in a visual editor, then bring them to life with a little JavaScript. Live clocks, countdowns, counters, dashboards — made by you, running on your phone.</p>
       <div class="cta">
         <a class="btn primary" id="dl" href="https://github.com/Mahi902/Weblet/releases/latest/download/Weblet.apk" download="Weblet.apk">
-          <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M5 20h14v-2H5v2zM12 4v9.17l3.59-3.58L17 11l-5 5-5-5 1.41-1.41L11 13.17V4h1z"/></svg>
+          <svg viewBox="0 0 24 24" fill="currentColor" fill-rule="evenodd" aria-hidden="true"><path d="M6 18c0 .55.45 1 1 1h1v3.5a1.5 1.5 0 003 0V19h2v3.5a1.5 1.5 0 003 0V19h1c.55 0 1-.45 1-1V8H6v10zM3.5 8A1.5 1.5 0 002 9.5v7a1.5 1.5 0 003 0v-7A1.5 1.5 0 003.5 8zm17 0A1.5 1.5 0 0019 9.5v7a1.5 1.5 0 003 0v-7A1.5 1.5 0 0020.5 8zm-4.97-5.84l1.3-1.3a.5.5 0 00-.7-.7l-1.48 1.48A5.96 5.96 0 0012 1c-.96 0-1.86.23-2.66.63L7.85.15a.5.5 0 00-.7.7l1.31 1.31A5.98 5.98 0 006 7h12a5.98 5.98 0 00-2.47-4.84zM10 5H9V4h1v1zm5 0h-1V4h1v1z"/></svg>
           <span>Download APK<small id="dlsub">For Android 8.0 and up</small></span>
         </a>
         <a class="btn ghost" href="https://github.com/Mahi902/Weblet">View source</a>
@@ -170,15 +178,16 @@ footer a{color:var(--ink);font-weight:600}
     </div>
 
     <div class="stage" aria-label="Live demo of Weblet widgets. Tap the counter.">
-      <div class="phone"><div class="screen"><div class="notch"></div>
+      <div class="phone"><div class="screen"><div class="cam"></div><div class="sbar"><span id="sbt">10:41</span><span><i></i><i style="width:16px"></i></span></div>
         <div class="grid">
           <div class="w wide"><div class="lbl">Digital clock</div><div class="big" id="clock">--:--:--</div><div class="sm" id="cdate">&nbsp;</div><div class="bar"><i id="cbar" style="width:0"></i></div></div>
           <div class="w dark"><div class="lbl">Until New Year</div><div class="big" id="days">--</div><div class="sm">days to go</div></div>
           <div class="w tap" id="tap" role="button" tabindex="0" aria-label="Tap counter, tap to increase"><div class="lbl">Taps</div><div class="big" id="count">0</div><div class="sm">tap me</div></div>
           <div class="w wide"><div class="lbl">Today</div><div class="big" id="pct">0%</div><div class="bar"><i id="dbar" style="width:0"></i></div></div>
         </div>
+        <div class="dock" aria-hidden="true"><b></b><b></b><b></b><b></b></div><div class="gest"></div>
       </div></div>
-      <div class="hint">↑ Real, running widgets. Tap the counter.</div>
+      <div class="hint"><svg viewBox="0 0 24 24" fill="currentColor" fill-rule="evenodd" aria-hidden="true"><path d="M6 18c0 .55.45 1 1 1h1v3.5a1.5 1.5 0 003 0V19h2v3.5a1.5 1.5 0 003 0V19h1c.55 0 1-.45 1-1V8H6v10zM3.5 8A1.5 1.5 0 002 9.5v7a1.5 1.5 0 003 0v-7A1.5 1.5 0 003.5 8zm17 0A1.5 1.5 0 0019 9.5v7a1.5 1.5 0 003 0v-7A1.5 1.5 0 0020.5 8zm-4.97-5.84l1.3-1.3a.5.5 0 00-.7-.7l-1.48 1.48A5.96 5.96 0 0012 1c-.96 0-1.86.23-2.66.63L7.85.15a.5.5 0 00-.7.7l1.31 1.31A5.98 5.98 0 006 7h12a5.98 5.98 0 00-2.47-4.84zM10 5H9V4h1v1zm5 0h-1V4h1v1z"/></svg>Real, running widgets. Tap the counter.</div>
     </div>
   </header>
 </div>
@@ -233,7 +242,7 @@ widget.<span class="f">setInterval</span>(tick, <span class="n">1000</span>);</p
   </div>
   <div class="band">
     <div><h3>Add a widget to your home screen</h3><p>Long-press an empty spot → <b>Widgets</b> → <b>Weblet</b> → drag a size onto the screen → pick your widget.</p></div>
-    <a class="btn primary" href="https://github.com/Mahi902/Weblet/releases/latest/download/Weblet.apk" download="Weblet.apk"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M5 20h14v-2H5v2zM12 4v9.17l3.59-3.58L17 11l-5 5-5-5 1.41-1.41L11 13.17V4h1z"/></svg><span>Get Weblet</span></a>
+    <a class="btn primary" href="https://github.com/Mahi902/Weblet/releases/latest/download/Weblet.apk" download="Weblet.apk"><svg viewBox="0 0 24 24" fill="currentColor" fill-rule="evenodd" aria-hidden="true"><path d="M6 18c0 .55.45 1 1 1h1v3.5a1.5 1.5 0 003 0V19h2v3.5a1.5 1.5 0 003 0V19h1c.55 0 1-.45 1-1V8H6v10zM3.5 8A1.5 1.5 0 002 9.5v7a1.5 1.5 0 003 0v-7A1.5 1.5 0 003.5 8zm17 0A1.5 1.5 0 0019 9.5v7a1.5 1.5 0 003 0v-7A1.5 1.5 0 0020.5 8zm-4.97-5.84l1.3-1.3a.5.5 0 00-.7-.7l-1.48 1.48A5.96 5.96 0 0012 1c-.96 0-1.86.23-2.66.63L7.85.15a.5.5 0 00-.7.7l1.31 1.31A5.98 5.98 0 006 7h12a5.98 5.98 0 00-2.47-4.84zM10 5H9V4h1v1zm5 0h-1V4h1v1z"/></svg><span>Get Weblet</span></a>
   </div>
 </div></section>
 
@@ -264,7 +273,9 @@ widget.<span class="f">setInterval</span>(tick, <span class="n">1000</span>);</p
 <script>
 (function(){
   var $=function(i){return document.getElementById(i)};
-  var isAndroid=/Android/i.test(navigator.userAgent);
+  var ua=navigator.userAgent;
+  /* "Desktop site" mode on Android tablets hides the word Android, so also accept touch + Linux */
+  var isAndroid=/Android/i.test(ua)||(navigator.maxTouchPoints>0&&/Linux|X11/i.test(ua));
   if(!isAndroid){document.body.classList.add('notandroid');$('dlsub').textContent='Android only · Android 8.0 and up'}
 
   /* download feedback */
@@ -297,6 +308,7 @@ widget.<span class="f">setInterval</span>(tick, <span class="n">1000</span>);</p
   function tick(){
     var d=new Date();
     $('clock').textContent=p(d.getHours())+':'+p(d.getMinutes())+':'+p(d.getSeconds());
+    $('sbt').textContent=p(d.getHours())+':'+p(d.getMinutes());
     $('cdate').textContent=D[d.getDay()]+', '+M[d.getMonth()]+' '+d.getDate();
     $('cbar').style.width=(d.getSeconds()/60*100)+'%';
     var ny=new Date(d.getFullYear()+1,0,1);$('days').textContent=Math.ceil((ny-d)/864e5);
