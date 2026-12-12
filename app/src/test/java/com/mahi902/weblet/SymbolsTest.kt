@@ -45,7 +45,7 @@ class SymbolsTest {
 
     @Test fun cursorInsideNameUsesWholeName() {
         val t = Symbols.tokenAt("a [SYM_hom] b", 8)!!
-        assertEquals("hom", t.query); assertEquals(2, t.start); assertEquals(10, t.end)
+        assertEquals("hom", t.query); assertEquals(2, t.start); assertEquals(11, t.end)
     }
 
     @Test fun notATokenReturnsNull() {
