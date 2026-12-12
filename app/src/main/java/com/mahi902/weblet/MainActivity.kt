@@ -107,7 +107,7 @@ class MainActivity : AppCompatActivity() {
             setCompoundDrawablesWithIntrinsicBounds(null, icon(R.drawable.ic_widgets), null, null)
             compoundDrawablePadding = dp(16)
         }
-        content.addView(empty, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+        content.addView(empty, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.CENTER))
         progress = ProgressBar(this).apply { isIndeterminate = true; visibility = View.GONE }
         content.addView(progress, FrameLayout.LayoutParams(dp(48), dp(48), Gravity.CENTER))
         column.addView(content, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
