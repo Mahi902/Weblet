@@ -26,7 +26,7 @@ object WidgetAlerts {
     private fun budget(id: String) = budgets.getOrPut(id) { Budget() }
 
     @Synchronized
-    fun notify(ctx: Context, pkg: LoadedPackage, title: String, text: String, sound: Boolean) {
+    fun notify(ctx: Context, pkg: LoadedPackage, title: String, text: String, sound: Boolean, url: String = "", clickKey: String = "") {
         if (!Store(ctx).widgetAlerts) return
         val b = budget(pkg.id)
         val now = SystemClock.elapsedRealtime()
@@ -38,7 +38,15 @@ object WidgetAlerts {
         val nm = ctx.getSystemService(NotificationManager::class.java)
         nm.createNotificationChannel(NotificationChannel(LOUD, ctx.getString(R.string.alerts_channel), NotificationManager.IMPORTANCE_DEFAULT))
         nm.createNotificationChannel(NotificationChannel(QUIET, ctx.getString(R.string.alerts_channel_quiet), NotificationManager.IMPORTANCE_LOW).apply { setSound(null, null) })
-        val open = PendingIntent.getActivity(ctx, 0, Intent(ctx, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), PendingIntent.FLAG_IMMUTABLE)
+        // What a tap does: run the script's onClick handler, else open the https link, else open Weblet.
+        val tapIntent = when {
+            clickKey.isNotEmpty() -> Intent(ctx, NotificationActionActivity::class.java)
+                .setData(android.net.Uri.parse("weblet://notification/${pkg.id}/$clickKey"))
+                .putExtra("pkg", pkg.id).putExtra("key", clickKey).putExtra("url", url)
+            url.isNotEmpty() -> Intent(Intent.ACTION_VIEW, android.net.Uri.parse(url))
+            else -> Intent(ctx, MainActivity::class.java)
+        }.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        val open = PendingIntent.getActivity(ctx, pkg.id.hashCode(), tapIntent, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
         val n = Notification.Builder(ctx, if (sound) LOUD else QUIET).setSmallIcon(R.drawable.ic_notification)
             .setContentTitle(title.ifBlank { pkg.spec.name }).setContentText(text)
             .setSubText(pkg.spec.name).setContentIntent(open).setAutoCancel(true).build()
@@ -68,5 +76,25 @@ object WidgetAlerts {
             // Cap length so a long ringtone can't keep playing.
             android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({ try { if (ringtone === r) r.stop() } catch (e: Exception) { } }, 4_000L)
         } catch (e: Exception) { /* no sound available */ }
+    }
+}
+
+/**
+ * Target of a notification that has an onClick handler. It has no screen: it runs the handler inside the widget's
+ * script (if that widget is still on the home screen), otherwise falls back to the notification's link or Weblet.
+ */
+class NotificationActionActivity : android.app.Activity() {
+    override fun onCreate(savedInstanceState: android.os.Bundle?) {
+        super.onCreate(savedInstanceState)
+        val pkg = intent.getStringExtra("pkg") ?: ""
+        val key = intent.getStringExtra("key") ?: ""
+        val url = intent.getStringExtra("url") ?: ""
+        val ran = pkg.isNotEmpty() && key.isNotEmpty() && LiveWidgets.runClick(this, pkg, key)
+        if (!ran) {
+            val fallback = if (url.isNotEmpty() && Validation.isHttps(url)) Intent(Intent.ACTION_VIEW, android.net.Uri.parse(url))
+            else Intent(this, MainActivity::class.java)
+            try { startActivity(fallback.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } catch (e: Exception) { }
+        }
+        finish()
     }
 }

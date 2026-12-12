@@ -56,6 +56,7 @@ class ScriptRunner(private val session: ScriptSession, private val onFrame: (Fra
     fun tap(id: String) { h.post { if (!stopped && session.tap(id)) emit(); schedule() } }
     fun data() { h.post { if (!stopped) { session.dataChanged(); emit(); schedule() } } }
     fun refresh() { h.post { if (!stopped) emit() } }
+    fun click(key: String) { h.post { if (!stopped && session.click(key)) emit(); schedule() } }
     fun update(done: () -> Unit) { h.post { try { if (!stopped && session.runUpdate()) emit(); schedule() } finally { done() } } }
 
     private fun step() {
@@ -87,7 +88,7 @@ class PrefsKV(ctx: Context, private val id: String) : KeyValue {
 
 /** Keeps one live script per scripted widget on the home screen and pushes frames to the launcher. */
 object LiveWidgets {
-    private class Live(val widgetId: Int, val sha: String) {
+    private class Live(val widgetId: Int, val sha: String, val pkgId: String) {
         lateinit var runner: ScriptRunner
         @Volatile var last: Overrides? = null
         @Volatile var widgetTap = false
@@ -128,9 +129,9 @@ object LiveWidgets {
     }
 
     private fun startOne(app: Context, id: Int, pkg: LoadedPackage) {
-        val l = Live(id, pkg.sha256)
+        val l = Live(id, pkg.sha256, pkg.id)
         val env = ScriptEnv(vars = { currentVars(app, pkg) }, storage = PrefsKV(app, pkg.id), requestUpdate = { OnDemand.start(app, id) },
-            notify = { t, x, s -> WidgetAlerts.notify(app, pkg, t, x, s) }, playSound = { n -> WidgetAlerts.sound(app, pkg, n) })
+            notify = { t, x, s, u, k -> WidgetAlerts.notify(app, pkg, t, x, s, u, k) }, playSound = { n -> WidgetAlerts.sound(app, pkg, n) })
         val session = ScriptSession(pkg.spec.script, pkg.spec.elementTypes(), env)
         l.runner = ScriptRunner(session) { f ->
             l.last = f.overrides
@@ -164,6 +165,14 @@ object LiveWidgets {
     fun tap(ctx: Context, widgetId: Int, zone: String = "widget") {
         sync(ctx)
         live[widgetId]?.runner?.tap(zone)
+    }
+
+    /** Runs a notification's onClick handler in the widget that posted it. False if that widget's script isn't running. */
+    fun runClick(ctx: Context, pkgId: String, key: String): Boolean {
+        sync(ctx)
+        val l = live.values.firstOrNull { it.pkgId == pkgId } ?: return false
+        l.runner.click(key)
+        return true
     }
 
     fun runUpdate(ctx: Context, widgetId: Int, done: () -> Unit) {

@@ -77,7 +77,7 @@ class ScriptEnv(
     val zone: () -> TimeZone = { TimeZone.getDefault() },
     val storage: KeyValue = MemoryKV(),
     val requestUpdate: () -> Unit = {},
-    val notify: (title: String, text: String, sound: Boolean) -> Unit = { _, _, _ -> },
+    val notify: (title: String, text: String, sound: Boolean, url: String, clickKey: String) -> Unit = { _, _, _, _, _ -> },
     val playSound: (name: String) -> Unit = {},
 )
 
@@ -148,6 +148,8 @@ class ScriptSession(
     private val timers = LinkedHashMap<Int, Timer>()
     private val taps = HashMap<String, MutableList<Function>>()
     private val updates = ArrayList<Function>()
+    private val clicks = LinkedHashMap<String, Function>()
+    private var clickSeq = 0
     private var nextId = 1
     private val none = arrayOf<Any?>()
 
@@ -205,6 +207,13 @@ class ScriptSession(
             }
         }
         return ran
+    }
+
+    /** Runs the onClick handler registered by a notification. */
+    fun click(key: String): Boolean {
+        if (halted) return false
+        val f = clicks[key] ?: return false
+        return guarded(ScriptLimits.CALL_MS) { cx -> f.call(cx, scope!!, scope!!, arrayOf<Any?>(key)) }
     }
 
     fun hasUpdateHandlers() = updates.isNotEmpty()
@@ -362,8 +371,19 @@ class ScriptSession(
         def(w, "notify") { a ->
             val title = clip(text(a, 0, "title")).take(80)
             val body = if (a.size > 1 && arg(a, 1) !== Undefined.instance) clip(Context.toString(arg(a, 1))) else ""
-            val sound = a.size > 2 && Context.toBoolean(arg(a, 2))
-            env.notify(title, body, sound); null
+            val o = if (a.size > 2) arg(a, 2) else null
+            var sound = false; var url = ""; var key = ""
+            if (o is Scriptable) {
+                fun prop(n: String): Any? = ScriptableObject.getProperty(o, n).takeIf { it !== Scriptable.NOT_FOUND && it !== Undefined.instance }
+                sound = prop("sound")?.let { Context.toBoolean(it) } ?: false
+                prop("url")?.let { u -> Context.toString(u).let { if (Validation.isHttps(it)) url = it else problem(0, "notify: url must be a valid https:// address (ignored)") } }
+                (prop("onClick") as? Function)?.let { f ->
+                    key = "c" + (++clickSeq)
+                    clicks[key] = f
+                    while (clicks.size > 16) clicks.remove(clicks.keys.first())
+                }
+            } else if (o != null) sound = Context.toBoolean(o)
+            env.notify(title, body, sound, url, key); null
         }
         def(w, "playSound") { a ->
             val n = if (a.isNotEmpty() && arg(a, 0) !== Undefined.instance) Context.toString(arg(a, 0)) else "notification"

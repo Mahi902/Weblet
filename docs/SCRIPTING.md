@@ -127,9 +127,32 @@ automatically when no scripted widget is on the home screen, and scripts pause w
 ## Notifications and sounds
 
 ```js
-widget.notify("Title", "Body text", true); // text and the third argument (play a sound) are optional
+widget.notify("Title", "Body text", true); // text and the third argument are optional; true plays a sound
 widget.playSound("alarm");                 // "notification" (default), "alarm" or "ringtone"
 ```
+
+### What tapping a notification does
+
+The third argument can also be an options object:
+
+```js
+widget.notify("Build finished", "All green", {
+  sound: true,                          // play the notification sound
+  url: "https://example.com/build/42",  // tapping opens this https link
+  onClick: function () {                // tapping runs this inside the widget's script
+    widget.setText("status", "[SYM_check] seen");
+    widget.save("seen", "1");
+  },
+});
+```
+
+- `onClick` runs in the widget's own script (same limits and storage as any other callback) and shows nothing on screen; use it to
+  change the widget, save state or start an update. It works while the widget is on the home screen with its script running.
+  If the script is no longer running when the notification is tapped, Weblet opens the `url` instead (or the app if there is none).
+- `url` must be `https://`; anything else is ignored with a script warning.
+- With no options a tap just opens Weblet, as before. Up to 16 pending `onClick` handlers are kept per widget (oldest dropped).
+
+### Limits
 
 - Both are off if the user turns off **Settings → Allow widget notifications and sounds**.
 - `notify` is limited to one per 10 seconds and 20 per hour per widget; `playSound` to one per 3 seconds. Extra calls are ignored without an error.
