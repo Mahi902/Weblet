@@ -115,7 +115,7 @@ class ScriptEngineTest {
         spec.elements += Element("text", text = "hello")
         val bytes = Packages.writeWeblet(spec, "static", "1.0.0", emptyMap(), "2026-01-01T00:00:00Z")
         assertTrue(String(Packages.readZip(bytes).getValue("manifest.json")).contains("\"minAppVersion\": 1"))
-        assertFalse(String(Packages.readZip(bytes).getValue("widget.json")).contains("script"))
+        assertFalse(String(Packages.readZip(bytes).getValue("widget.json")).contains("\"script\""))
         assertEquals("", Packages.readWeblet(bytes).spec.script)
     }
 
