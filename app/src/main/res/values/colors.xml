@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="ic_launcher_background">#FFFFFEF7</color>
-    <color name="splash_bg">#FFFFFEF7</color>
+    <color name="ic_launcher_background">#FF141414</color>
+    <color name="splash_bg">#FF141414</color>
     <color name="brand_yellow">#FFFFF59D</color>
     <color name="brand_ink">#FF1A1A1A</color>
     <color name="brand_olive">#FF6B5E00</color>

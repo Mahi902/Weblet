@@ -1,9 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
-    <path android:fillColor="#FF1A1A1A" android:pathData="M32,32h40a3,3 0 0,1 0,6H32a3,3 0 0,1 0,-6z" />
-    <path android:fillColor="#661A1A1A" android:pathData="M32,70h26a3,3 0 0,1 0,6H32a3,3 0 0,1 0,-6z" />
-    <path android:fillColor="#FFFFEB3B" android:strokeColor="#FFFFEB3B" android:strokeWidth="4" android:strokeLineJoin="round"
+    <!-- text lines -->
+    <path android:fillColor="#FFEDEBDD" android:pathData="M32,32h40a3,3 0 0,1 0,6H32a3,3 0 0,1 0,-6z" />
+    <path android:fillColor="#99EDEBDD" android:pathData="M32,70h26a3,3 0 0,1 0,6H32a3,3 0 0,1 0,-6z" />
+    <!-- highlighter swipe -->
+    <path android:fillColor="#FFFFF59D" android:strokeColor="#FFFFF59D" android:strokeWidth="4" android:strokeLineJoin="round"
         android:pathData="M27,48L81,45L83,60L29,63z" />
-    <path android:fillColor="#FF1A1A1A" android:pathData="M34,52.5h36a2.5,2.5 0 0,1 0,5H34a2.5,2.5 0 0,1 0,-5z" />
+    <!-- highlighted text -->
+    <path android:fillColor="#FF141414" android:pathData="M34,52.5h36a2.5,2.5 0 0,1 0,5H34a2.5,2.5 0 0,1 0,-5z" />
 </vector>
