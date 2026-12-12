@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:drawable="@drawable/pv_bg" />
+    <item android:drawable="@drawable/pv_bar" android:left="16dp" android:top="22dp" android:width="80dp" android:height="24dp" android:gravity="top|start" />
+    <item android:drawable="@drawable/pv_bar_soft" android:left="16dp" android:top="56dp" android:width="110dp" android:height="10dp" android:gravity="top|start" />
+    <item android:drawable="@drawable/pv_bar_soft" android:left="16dp" android:top="74dp" android:width="90dp" android:height="10dp" android:gravity="top|start" />
+    <item android:drawable="@drawable/pv_bar_accent" android:left="16dp" android:top="104dp" android:width="150dp" android:height="10dp" android:gravity="top|start" />
+</layer-list>

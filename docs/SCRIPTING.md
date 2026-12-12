@@ -34,7 +34,8 @@ Scripts live in the `.wledit` project and are packaged inside the `.weblet` (`wi
 | `widget.setText(id, text)` | Set an element's text (≤ 500 chars). |
 | `widget.setValue(id, value)` | Text: shown as text. Progress bar: 0–100 (clamped). |
 | `widget.setColor(id, color)` | `#RRGGBB` or `#AARRGGBB`. Text color / progress fill. |
-| `widget.setBackground(color)` | Widget background. |
+| `widget.setBackground(color)` | Widget background as a solid colour (replaces any gradient/image). |
+| `widget.setGradient(angle, colors)` | Gradient background: `angle` 0–359 (0 up, 90 right, 180 down), `colors` an array of 2–6 colours. Replaces a solid override. |
 | `widget.show(id)` / `widget.hide(id)` | Hidden elements take no space. |
 | `widget.onTap(id, fn)` | `id` = element ID, `"widget"`, or a tap-zone area. See *Taps*. |
 | `widget.onUpdate(fn)` | Runs on an on-demand update (5 quick taps, needs the setting on). Data is re-fetched first; `fn(vars)` gets the fresh variables. |

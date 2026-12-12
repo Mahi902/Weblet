@@ -106,9 +106,9 @@
     <string name="choose_widget">Choose a widget</string>
     <string name="config_empty">Your library is empty. Import a .weblet or install one from a project first.</string>
     <string name="open_weblet">Open Weblet</string>
-    <string name="provider_small">Weblet · Small (2×2)</string>
-    <string name="provider_wide">Weblet · Wide (4×2)</string>
-    <string name="provider_strip">Weblet · Strip (4×1)</string>
+    <string name="provider_small">Weblet small</string>
+    <string name="provider_wide">Weblet wide</string>
+    <string name="provider_strip">Weblet strip</string>
     <string name="desc_small">Any widget from your Weblet library, small.</string>
     <string name="desc_wide">Any widget from your Weblet library, wide.</string>
     <string name="desc_strip">Any widget from your Weblet library, one row.</string>
@@ -235,6 +235,19 @@
     <string name="installed_title_lib">Added to library</string>
     <string name="notif_permission_hint">Allow notifications so live widgets can keep running.</string>
     <string name="info_script">Script: this widget runs sandboxed JavaScript to update itself (for example a live clock).</string>
+    <string name="bg_type">Background</string>
+    <string name="bg_solid">Solid colour</string>
+    <string name="bg_gradient">Gradient</string>
+    <string name="bg_image">Image</string>
+    <string name="gradient_colors">Gradient colours (2–6, comma-separated)</string>
+    <string name="gradient_angle">Gradient angle (0–359)</string>
+    <string name="gradient_angle_hint">0 = towards the top, 90 = right, 180 = bottom, 270 = left. Colours are spread evenly.</string>
+    <string name="bg_choose_image">Choose background image</string>
+    <string name="bg_fit">Image fit</string>
+    <string name="bg_fit_cover">Cover (fill, crop edges)</string>
+    <string name="bg_fit_contain">Contain (whole image)</string>
+    <string name="bg_fit_stretch">Stretch</string>
+    <string name="bg_dim">Darken image (0–80 %), keeps text readable</string>
     <string name="gradient_end">Gradient end colour (optional)</string>
     <string name="border_color">Border colour (optional)</string>
     <string name="border_width">Border width (0–8)</string>

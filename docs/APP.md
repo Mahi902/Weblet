@@ -4,6 +4,11 @@ Everything the app does outside the file formats and the scripting API.
 
 ## Library, projects and widgets
 
+**How many widgets can I put on the home screen?** As many as you like. Weblet offers three *sizes* (small 2×2, wide 4×2, strip 4×1) in the
+widget picker, but every copy you place is its own instance and is linked to whichever library widget you choose for it, so you can
+have ten clocks, five countdowns and a weather widget side by side, in any mix of sizes. Each size can also be resized after placing.
+The three entries only decide the starting size and shape. The picker previews are generic samples; once placed, a widget shows its real content.
+
 | Screen | What it holds |
 |---|---|
 | **Library** | Installed `.weblet` packages (immutable). Placed on the home screen, refreshed, updated. |
@@ -49,6 +54,12 @@ Open it from the main screen's ⋮ menu.
 Widgets can open installed apps and deep links (call, text, email, map, Spotify, WhatsApp…) from tap zones, scripts and
 notification taps, but only those they declare under **Allowed apps** and **Allowed link types** in the editor. The import
 preview lists them. Details and security: [FORMAT.md](FORMAT.md#opening-apps-and-links), API: [SCRIPTING.md](SCRIPTING.md#opening-apps-and-links).
+
+## Widget backgrounds
+
+In the editor, **Background** can be a solid colour, a gradient (2–6 colours with an angle from 0 to 359) or an image (cover / contain /
+stretch, with optional darkening for readable text). Scripts can change it at runtime with `widget.setBackground` and `widget.setGradient`.
+Details: [FORMAT.md](FORMAT.md#backgrounds).
 
 ## Refreshing data
 

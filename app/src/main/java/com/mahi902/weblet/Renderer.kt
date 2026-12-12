@@ -13,7 +13,11 @@ import android.text.StaticLayout
 import android.text.TextPaint
 import android.text.TextUtils
 import kotlin.math.max
+import kotlin.math.min
 import kotlin.math.roundToInt
+import kotlin.math.abs
+import kotlin.math.cos
+import kotlin.math.sin
 import kotlin.math.sqrt
 
 object Assets {
@@ -62,6 +66,15 @@ object Renderer {
         return Typeface.create(base, style)
     }
 
+    /** CSS-style linear gradient: angle 0 points up, 90 right, 180 down; colours are evenly spaced edge to edge. */
+    internal fun gradientShader(w: Int, h: Int, angleDeg: Int, colors: List<Int>): android.graphics.Shader {
+        val a = Math.toRadians(angleDeg.toDouble())
+        val dx = sin(a).toFloat(); val dy = (-cos(a)).toFloat()
+        val half = (abs(w * dx) + abs(h * dy)) / 2f
+        val cx = w / 2f; val cy = h / 2f
+        return android.graphics.LinearGradient(cx - dx * half, cy - dy * half, cx + dx * half, cy + dy * half, colors.toIntArray(), null, android.graphics.Shader.TileMode.CLAMP)
+    }
+
     private fun parse(s: String, fallback: Int): Int = try { Color.parseColor(s) } catch (e: Exception) { fallback }
 
     private fun align(a: String) = when (a) {
@@ -89,14 +102,32 @@ object Renderer {
         val rect = RectF(0f, 0f, w.toFloat(), h.toFloat())
         val radius = d(st.cornerRadius.toFloat())
         val bgColor = parse(ov?.background ?: st.background, Color.DKGRAY)
+        val gradColors: List<String>? = when {
+            ov?.gradient != null -> ov.gradient!!.colors
+            ov?.background != null -> null
+            st.gradientColors.size >= 2 -> st.gradientColors
+            st.background2.isNotEmpty() -> listOf(st.background, st.background2)
+            else -> null
+        }
+        val gradAngle = ov?.gradient?.angle ?: if (st.gradientColors.size >= 2) st.gradientAngle else 135
         val bgPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             color = bgColor
-            if (st.background2.isNotEmpty() && ov?.background == null) {
-                shader = android.graphics.LinearGradient(0f, 0f, w.toFloat(), h.toFloat(), bgColor, parse(st.background2, bgColor), android.graphics.Shader.TileMode.CLAMP)
-            }
+            if (gradColors != null) shader = gradientShader(w, h, gradAngle, gradColors.map { parse(it, bgColor) })
         }
         c.drawRoundRect(rect, radius, radius, bgPaint)
         c.clipPath(Path().apply { addRoundRect(rect, radius, radius, Path.Direction.CW) })
+        val bgBitmap = if (ov?.background == null && ov?.gradient == null && st.bgImage.isNotEmpty()) assets[st.bgImage] else null
+        if (bgBitmap != null) {
+            val fp = Paint(Paint.FILTER_BITMAP_FLAG or Paint.ANTI_ALIAS_FLAG)
+            val bw = bgBitmap.width.toFloat(); val bh = bgBitmap.height.toFloat()
+            val dst = when (st.bgImageFit) {
+                "stretch" -> RectF(0f, 0f, w.toFloat(), h.toFloat())
+                "contain" -> { val s = min(w / bw, h / bh); RectF((w - bw * s) / 2, (h - bh * s) / 2, (w + bw * s) / 2, (h + bh * s) / 2) }
+                else -> { val s = max(w / bw, h / bh); RectF((w - bw * s) / 2, (h - bh * s) / 2, (w + bw * s) / 2, (h + bh * s) / 2) }
+            }
+            c.drawBitmap(bgBitmap, null, dst, fp)
+            if (st.bgImageDim > 0) c.drawColor(Color.argb((st.bgImageDim * 255 / 100).coerceIn(0, 255), 0, 0, 0))
+        }
         if (st.borderWidth > 0 && st.borderColor.isNotEmpty()) {
             val bw = d(st.borderWidth.toFloat())
             val inset = RectF(bw / 2, bw / 2, w - bw / 2, h - bw / 2)

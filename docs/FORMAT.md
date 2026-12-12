@@ -22,7 +22,16 @@ Both formats carry the same `widget` object (in `widget.json` for `.weblet`, ins
     "background2": "#FF...",             // optional gradient end colour; omitted/"" = solid background
     "borderColor": "#FF...",             // optional
     "borderWidth": 2,                    // optional, 0–8 dp (omitted when 0)
-    "fontFamily": "lobster"              // optional, default "sans"; see Fonts below
+    "fontFamily": "lobster",             // optional, default "sans"; see Fonts below
+    "gradient": {                        // optional: 2–6 colours spread evenly along an angle (overrides background2)
+      "angle": 135,                      //   0–359, CSS style: 0 = towards the top, 90 = right, 180 = bottom
+      "colors": ["#FF5B3FD9", "#FFFF7A59"]
+    },
+    "backgroundImage": {                 // optional: a picture behind everything (an entry in assets/)
+      "asset": "assets/img-ab12cd34.webp",
+      "fit": "cover",                    //   cover (fill, crop) | contain (whole image) | stretch
+      "dim": 30                          //   0–80 % black laid over it for readable text
+    }
   },
   "elements": [                          // drawn top to bottom, ≤ 30
     { "type": "text", "text": "Hi {{name}}", "size": 22, "bold": true, "italic": false,
@@ -65,6 +74,8 @@ Both formats carry the same `widget` object (in `widget.json` for `.weblet`, ins
 | `style.cornerRadius` / `padding` | int | yes | 0–40 / 0–32 |
 | `style.background2`, `borderColor` | colour or `""` | no | same colour syntax |
 | `style.borderWidth` | int | no | 0–8 |
+| `style.gradient` | object | no | `colors`: 2–6 colours; `angle`: 0–359 (default 135) |
+| `style.backgroundImage` | object | no | `asset` must exist in `assets/`; `fit`: cover/contain/stretch; `dim`: 0–80 |
 | `style.fontFamily` | string | no | one id from the Fonts table; default `sans` |
 | `elements[]` | array | no | ≤ 30; unknown `type` rejects the whole file |
 | `data.url` | string | no | `https://` only, ≤ 2000 chars, no user info |
@@ -89,6 +100,15 @@ is no HTML or script interpretation anywhere. Text per element is ≤ 500 charac
 | `divider` | (none) |
 | `spacer` | `height` |
 | `progress` | `value`, `height`, `color`, `id` |
+
+### Backgrounds
+
+The widget background is one of: a **solid** colour (`style.background`), a **gradient** (`style.gradient`: 2–6 colours spread evenly
+edge to edge along `angle`, CSS convention — 0 points up, 90 right, 180 down, 270 left), or an **image** (`style.backgroundImage`).
+`style.background` stays the base colour (shown behind a contain-fitted or transparent image). Precedence when drawing: a script's
+`widget.setBackground` / `widget.setGradient` first, then the image, then the gradient, then the older `background2` two-colour
+gradient (still read; the editor converts it to `gradient`), then the solid colour. The background image counts as one of the
+widget's ≤ 8 images and ≤ 600 KB; the editor scales it to 900 px on its longest side. Corners are rounded to `cornerRadius` over all of them.
 
 ### Fonts
 
@@ -321,6 +341,7 @@ Features that are **not** gated by `minAppVersion` (an older app opens the file 
 | `style.background2`, `borderColor`, `borderWidth`, `fontFamily` (system fonts), text `italic` | 1.1 | ignores or refuses the file if the value is invalid |
 | `data.refreshMinutes` below 15 | 1.3 | refuses ("must be 15–1440") |
 | `[SYM_name]` icons | 1.6 | shows the literal text |
+| `style.gradient`, `style.backgroundImage` | 1.10 | ignored: solid `background` is shown (and an old editor drops the unused picture on save) |
 | bundled fonts (`lobster` … `space-mono`) | 1.7 | refuses ("Font must be one of …") |
 | script calls `widget.notify`, `playSound`, `onUpdate`, `requestUpdate` | 1.3–1.5 | script error at that call |
 

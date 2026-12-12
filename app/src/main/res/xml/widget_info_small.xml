@@ -9,6 +9,8 @@
     android:resizeMode="horizontal|vertical"
     android:updatePeriodMillis="0"
     android:initialLayout="@layout/widget_view"
+    android:previewImage="@drawable/preview_small"
+    android:previewLayout="@layout/widget_preview_small"
     android:configure="com.mahi902.weblet.WidgetConfigActivity"
     android:widgetCategory="home_screen"
     android:widgetFeatures="reconfigurable"

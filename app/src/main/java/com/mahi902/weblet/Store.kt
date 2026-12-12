@@ -83,7 +83,7 @@ class Store(ctx: Context) {
     fun saveProject(p: Project) {
         require(uuidRx.matches(p.projectId))
         p.modified = nowIso()
-        p.assets.keys.retainAll { k -> p.spec.elements.any { it.type == "image" && it.asset == k } }
+        p.assets.keys.retainAll { k -> k in p.spec.usedAssets() }
         atomicWrite(projFile(p.projectId), Packages.writeWledit(p))
     }
 

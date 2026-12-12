@@ -46,7 +46,10 @@ class ElementOverride {
 class NotifyOpts(val sound: Boolean = false, val url: String = "", val clickKey: String = "", val app: String = "", val link: String = "")
 
 /** Runtime changes a script made on top of the static widget definition. */
+class OverrideGradient(val angle: Int, val colors: List<String>)
+
 class Overrides {
+    var gradient: OverrideGradient? = null
     val taps = HashMap<String, LaunchTarget>()
     val elements = HashMap<String, ElementOverride>()
     var background: String? = null
@@ -55,6 +58,7 @@ class Overrides {
         val o = Overrides()
         o.background = background
         o.taps.putAll(taps)
+        o.gradient = gradient
         elements.forEach { (k, v) -> o.elements[k] = v.copy() }
         return o
     }
@@ -358,7 +362,18 @@ class ScriptSession(
             dirty = true; null
         }
         def(w, "setColor") { a -> val id = elId(a, "setColor"); overrides.el(id).color = color(a, 1, "setColor"); dirty = true; null }
-        def(w, "setBackground") { a -> overrides.background = color(a, 0, "setBackground"); dirty = true; null }
+        def(w, "setBackground") { a -> overrides.background = color(a, 0, "setBackground"); overrides.gradient = null; dirty = true; null }
+        def(w, "setGradient") { a ->
+            val angle = Context.toNumber(arg(a, 0)).let { if (it.isNaN()) 0 else it.toInt() }.mod(360)
+            val arr = arg(a, 1) as? org.mozilla.javascript.NativeArray ?: throw ScriptRuntime.typeError("setGradient: argument 2 must be an array of 2–6 colors")
+            if (arr.length !in 2L..6L) throw ScriptRuntime.typeError("setGradient: give 2–6 colors")
+            val cols = (0 until arr.length.toInt()).map { i ->
+                val c = Context.toString(arr.get(i, arr))
+                if (!Rx.color.matches(c)) throw ScriptRuntime.typeError("setGradient: colors look like #RRGGBB or #AARRGGBB")
+                c
+            }
+            overrides.gradient = OverrideGradient(angle, cols); overrides.background = null; dirty = true; null
+        }
         def(w, "show") { a -> overrides.el(elId(a, "show")).visible = true; dirty = true; null }
         def(w, "hide") { a -> overrides.el(elId(a, "hide")).visible = false; dirty = true; null }
 

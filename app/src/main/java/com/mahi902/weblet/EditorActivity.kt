@@ -33,6 +33,7 @@ import java.util.UUID
 import kotlin.math.min
 
 /** Editor for .wledit projects: live preview, elements, data source, export to .weblet / .wledit. */
+private fun colorList(t: String) = t.split(',', ';', '\n').map { it.trim() }.filter { it.isNotEmpty() }
 private fun splitList(t: String) = t.split(',', ';', ' ', '\n').map { it.trim() }.filter { it.isNotEmpty() }.distinct()
 
 class EditorActivity : AppCompatActivity() {
@@ -47,14 +48,16 @@ class EditorActivity : AppCompatActivity() {
     private val bitmaps = HashMap<String, Bitmap>()
     private var testVars: Map<String, String> = emptyMap()
     private var pendingImage: Element? = null
+    private var pendingBg = false
     private var pendingSave: ByteArray? = null
     private val previewRunnable = Runnable { refreshPreview() }
     private var reloadOnResume = false
 
     private val pickImage = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         val el = pendingImage
-        pendingImage = null
-        if (uri != null && el != null) importImage(uri, el)
+        val bg = pendingBg
+        pendingImage = null; pendingBg = false
+        if (uri != null && (el != null || bg)) importImage(uri, el)
     }
     private val saveFile = registerForActivityResult(ActivityResultContracts.CreateDocument("application/octet-stream")) { uri ->
         val b = pendingSave
@@ -167,7 +170,42 @@ class EditorActivity : AppCompatActivity() {
         c.addView(colorField(getString(R.string.accent_color), s.style.accentColor) { s.style.accentColor = it; schedulePreview() })
         c.addView(intField(getString(R.string.corner_radius), s.style.cornerRadius, 0, 40) { s.style.cornerRadius = it; schedulePreview() })
         c.addView(intField(getString(R.string.padding), s.style.padding, 0, 32) { s.style.padding = it; schedulePreview() })
-        c.addView(colorField(getString(R.string.gradient_end), s.style.background2, allowEmpty = true) { s.style.background2 = it; schedulePreview() })
+        // Old files used background2 for a two-colour gradient; fold it into the new colour list.
+        if (s.style.background2.isNotEmpty() && s.style.gradientColors.isEmpty()) {
+            s.style.gradientColors = mutableListOf(s.style.background, s.style.background2); s.style.background2 = ""
+        }
+        val bgMode = when { s.style.bgImage.isNotEmpty() -> 2; s.style.gradientColors.size >= 2 -> 1; else -> 0 }
+        c.addView(spinnerRow(getString(R.string.bg_type), listOf(getString(R.string.bg_solid), getString(R.string.bg_gradient), getString(R.string.bg_image)), bgMode) { i ->
+            if (i != bgMode) {
+                when (i) {
+                    0 -> { s.style.gradientColors.clear(); s.style.bgImage = "" }
+                    1 -> {
+                        s.style.bgImage = ""
+                        if (s.style.gradientColors.size < 2) s.style.gradientColors = mutableListOf(s.style.background, "#FF000000")
+                    }
+                    2 -> { s.style.gradientColors.clear(); pendingBg = true; pickImage.launch(arrayOf("image/*")) }
+                }
+                schedulePreview()
+                if (i != 2) buildUi()
+            }
+        })
+        if (bgMode == 1) {
+            c.addView(field(getString(R.string.gradient_colors), s.style.gradientColors.joinToString(", "), InputType.TYPE_CLASS_TEXT,
+                validator = { t -> val l = colorList(t); if (l.size !in 2..6 || l.any { !Rx.color.matches(it) }) "2–6 colours like #FF3366, #FF6699 (comma-separated)" else null }) {
+                val l = colorList(it)
+                if (l.size in 2..6 && l.all { x -> Rx.color.matches(x) }) { s.style.gradientColors = l.toMutableList(); schedulePreview() }
+            })
+            c.addView(intField(getString(R.string.gradient_angle), s.style.gradientAngle, 0, 359) { s.style.gradientAngle = it; schedulePreview() })
+            c.addView(hintText(getString(R.string.gradient_angle_hint)))
+        }
+        if (bgMode == 2) {
+            c.addView(MaterialButton(this, null, com.google.android.material.R.attr.materialButtonOutlinedStyle).apply {
+                text = getString(R.string.bg_choose_image); setOnClickListener { pendingBg = true; pickImage.launch(arrayOf("image/*")) }
+            }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(8) })
+            val fits = listOf("cover", "contain", "stretch")
+            c.addView(spinnerRow(getString(R.string.bg_fit), listOf(getString(R.string.bg_fit_cover), getString(R.string.bg_fit_contain), getString(R.string.bg_fit_stretch)), fits.indexOf(s.style.bgImageFit).coerceAtLeast(0)) { s.style.bgImageFit = fits[it]; schedulePreview() })
+            c.addView(intField(getString(R.string.bg_dim), s.style.bgImageDim, 0, 80) { s.style.bgImageDim = it; schedulePreview() })
+        }
         c.addView(colorField(getString(R.string.border_color), s.style.borderColor, allowEmpty = true) { s.style.borderColor = it; schedulePreview() })
         c.addView(intField(getString(R.string.border_width), s.style.borderWidth, 0, 8) { s.style.borderWidth = it; schedulePreview() })
         c.addView(spinnerRow(getString(R.string.font), Fonts.labels, FONT_FAMILIES.indexOf(s.style.fontFamily).coerceAtLeast(0)) { s.style.fontFamily = FONT_FAMILIES[it]; schedulePreview() })
@@ -401,7 +439,7 @@ class EditorActivity : AppCompatActivity() {
             .setOnDismissListener { rebuildElements(); schedulePreview() }.show()
     }
 
-    private fun importImage(uri: Uri, el: Element) {
+    private fun importImage(uri: Uri, el: Element?) {
         try {
             val raw = contentResolver.openInputStream(uri)?.use { it.readBytes() } ?: throw ValidationException("Could not open image")
             if (raw.size > 12_000_000) throw ValidationException("Image is too large (max 12 MB)")
@@ -413,8 +451,9 @@ class EditorActivity : AppCompatActivity() {
             var bmp = BitmapFactory.decodeByteArray(raw, 0, raw.size, BitmapFactory.Options().apply { inSampleSize = sample })
                 ?: throw ValidationException("Could not decode image")
             val longest = maxOf(bmp.width, bmp.height)
-            if (longest > 512) {
-                val f = 512f / longest
+            val maxSide = if (el == null) 900 else 512
+            if (longest > maxSide) {
+                val f = maxSide.toFloat() / longest
                 bmp = Bitmap.createScaledBitmap(bmp, (bmp.width * f).toInt().coerceAtLeast(1), (bmp.height * f).toInt().coerceAtLeast(1), true)
             }
             var out = ByteArrayOutputStream().also { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }.toByteArray()
@@ -427,9 +466,13 @@ class EditorActivity : AppCompatActivity() {
             if (out.size > Limits.MAX_ASSET_BYTES) throw ValidationException("Image is still too large after compression")
             val name = "assets/img-" + UUID.randomUUID().toString().take(8) + "." + ext
             project.assets[name] = out
-            el.asset = name
-            if (!project.spec.elements.contains(el)) project.spec.elements += el
+            if (el == null) project.spec.style.bgImage = name
+            else {
+                el.asset = name
+                if (!project.spec.elements.contains(el)) project.spec.elements += el
+            }
             rebuildElements(); schedulePreview()
+            if (el == null) { save(false); buildUi() }
         } catch (e: Exception) {
             showError(getString(R.string.image_failed), e)
         }

@@ -10,7 +10,7 @@ import java.util.TimeZone
 
 const val FORMAT_VERSION = 1
 const val APP_VERSION_CODE = 4
-const val BUILDER_NAME = "Weblet 1.9.0"
+const val BUILDER_NAME = "Weblet 1.10.0"
 
 class ValidationException(val problems: List<String>) : Exception(problems.joinToString("; ")) {
     constructor(problem: String) : this(listOf(problem))
@@ -57,6 +57,16 @@ class Style(
     var borderWidth: Int = 0,
     /** sans | serif | mono | casual | condensed, or a bundled font id such as lobster (see Fonts.kt) */
     var fontFamily: String = "sans",
+    /** 2–6 colours, evenly spaced along [gradientAngle]; overrides [background2] when set. */
+    var gradientColors: MutableList<String> = mutableListOf(),
+    /** CSS-style: 0 = towards the top, 90 = towards the right, 180 = towards the bottom. */
+    var gradientAngle: Int = 135,
+    /** Optional picture behind everything (an entry in assets/). */
+    var bgImage: String = "",
+    /** cover | contain | stretch */
+    var bgImageFit: String = "cover",
+    /** 0–80 percent black laid over the picture so text stays readable. */
+    var bgImageDim: Int = 0,
 )
 
 /** One layout element. type is one of: text, image, divider, spacer, progress. [id] lets scripts address it. */
@@ -168,6 +178,10 @@ class WidgetSpec(
     val launch: Launch = Launch(),
 )
 
+/** Every asset the widget needs: image elements plus the background picture. */
+fun WidgetSpec.usedAssets(): Set<String> =
+    elements.filter { it.type == "image" }.map { it.asset }.toSet() + (if (style.bgImage.isNotEmpty()) setOf(style.bgImage) else emptySet())
+
 /** Lowest format feature level that can express this widget (see FORMAT.md). */
 fun WidgetSpec.minApp(): Int = if (!launch.isEmpty() || tapZones.any { it.app.isNotEmpty() || it.link.isNotEmpty() }) 4 else if (tapZones.isNotEmpty()) 3 else if (script.isNotEmpty()) 2 else 1
 
@@ -206,6 +220,8 @@ fun WidgetSpec.toJson(): JSONObject {
                 if (style.borderColor.isNotEmpty()) j.put("borderColor", style.borderColor)
                 if (style.borderWidth != 0) j.put("borderWidth", style.borderWidth)
                 if (style.fontFamily != "sans") j.put("fontFamily", style.fontFamily)
+                if (style.gradientColors.size >= 2) j.put("gradient", JSONObject().put("angle", style.gradientAngle).put("colors", JSONArray(style.gradientColors)))
+                if (style.bgImage.isNotEmpty()) j.put("backgroundImage", JSONObject().put("asset", style.bgImage).put("fit", style.bgImageFit).put("dim", style.bgImageDim))
             },
     )
     val els = JSONArray()
@@ -244,7 +260,15 @@ fun parseWidget(o: JSONObject): WidgetSpec {
                 st.getInt("cornerRadius"), st.getInt("padding"),
                 background2 = st.optString("background2", ""), borderColor = st.optString("borderColor", ""),
                 borderWidth = st.optInt("borderWidth", 0), fontFamily = st.optString("fontFamily", "sans"),
-            ),
+            ).also { sty ->
+                st.optJSONObject("gradient")?.let { g ->
+                    sty.gradientAngle = g.optInt("angle", 135)
+                    g.optJSONArray("colors")?.let { a -> for (i in 0 until a.length()) sty.gradientColors += a.getString(i) }
+                }
+                st.optJSONObject("backgroundImage")?.let { bi ->
+                    sty.bgImage = bi.optString("asset", ""); sty.bgImageFit = bi.optString("fit", "cover"); sty.bgImageDim = bi.optInt("dim", 0)
+                }
+            },
             tapUrl = o.optString("tapUrl", ""),
             script = o.optString("script", ""),
         )
@@ -320,6 +344,16 @@ object Validation {
             if (c.isNotEmpty() && !Rx.color.matches(c)) p += "$label must be empty or #RRGGBB / #AARRGGBB"
         }
         if (st.borderWidth !in 0..8) p += "Border width must be 0–8"
+        if (st.gradientColors.isNotEmpty()) {
+            if (st.gradientColors.size !in 2..6) p += "Gradient needs 2–6 colours"
+            if (st.gradientColors.any { !Rx.color.matches(it) }) p += "Gradient colours must be #RRGGBB or #AARRGGBB"
+            if (st.gradientAngle !in 0..359) p += "Gradient angle must be 0–359"
+        }
+        if (st.bgImage.isNotEmpty()) {
+            if (!Rx.asset.matches(st.bgImage) || st.bgImage !in assets) p += "Background image is missing"
+            if (st.bgImageFit !in setOf("cover", "contain", "stretch")) p += "Background image fit must be cover, contain or stretch"
+            if (st.bgImageDim !in 0..80) p += "Background image darkening must be 0–80"
+        }
         if (st.fontFamily !in FONT_FAMILIES) p += "Font must be one of ${FONT_FAMILIES.joinToString()}"
         if (st.cornerRadius !in 0..40) p += "Corner radius must be 0–40"
         if (st.padding !in 0..32) p += "Padding must be 0–32"

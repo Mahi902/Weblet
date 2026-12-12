@@ -139,7 +139,7 @@ object Packages {
     }
 
     fun writeWeblet(spec: WidgetSpec, id: String, version: String, assets: Map<String, ByteArray>, createdAt: String): ByteArray {
-        val used = assets.filterKeys { k -> spec.elements.any { it.type == "image" && it.asset == k } }
+        val used = assets.filterKeys { k -> k in spec.usedAssets() }
         val problems = Validation.validateExport(spec, used.keys, id, version)
         if (problems.isNotEmpty()) throw ValidationException(problems)
         val widgetBytes = spec.toJson().toString(2).toByteArray(Charsets.UTF_8)
@@ -181,7 +181,7 @@ object Packages {
     }
 
     fun writeWledit(p: Project): ByteArray {
-        val used = p.assets.filterKeys { k -> p.spec.elements.any { it.type == "image" && it.asset == k } }.toSortedMap()
+        val used = p.assets.filterKeys { k -> k in p.spec.usedAssets() }.toSortedMap()
         val o = JSONObject()
             .put("format", "wledit").put("formatVersion", FORMAT_VERSION).put("minAppVersion", p.spec.minApp())
             .put("projectId", p.projectId).put("widgetId", p.widgetId).put("version", p.version)
