@@ -130,3 +130,7 @@ widget.playSound("alarm");                 // "notification" (default), "alarm" 
 - `notify` is limited to one per 10 seconds and 20 per hour per widget; `playSound` to one per 3 seconds. Extra calls are ignored without an error.
 - Sounds are capped at 4 seconds. Notifications need the Android notification permission, which Weblet asks for when you add a scripted widget.
 - Neither does anything in the editor preview.
+
+## Icons in text
+
+Any text (editor fields and `widget.setText` / `widget.setValue`) can contain Material Symbols as `[SYM_name]`, for example `[SYM_home] Home` or `widget.setText("temp", "[SYM_thermostat] " + t + "°")`. The icon takes the text's size and colour. All ~4,300 symbols are bundled in the app, so it works offline. In the editors, typing `[SYM_` opens a live-filtered list of the nearest names; tap one to insert it. Style (outlined, rounded, sharp), fill and weight are in Settings → Icons. Unknown names are shown as typed.

@@ -74,6 +74,7 @@ fun Context.field(
     til.layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
         .apply { topMargin = dp(8) }
     val et = TextInputEditText(til.context)
+    Symbols.suggestOn(et)
     et.setText(value)
     et.inputType = inputType or if (multiline) InputType.TYPE_TEXT_FLAG_MULTI_LINE else 0
     til.addView(et)

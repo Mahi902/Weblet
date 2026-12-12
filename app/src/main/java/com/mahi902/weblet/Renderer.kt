@@ -47,7 +47,7 @@ object Renderer {
 
     fun describe(spec: WidgetSpec, vars: Map<String, String>, ov: Overrides? = null): String =
         spec.elements.filter { it.type == "text" && ov?.elements?.get(it.id)?.visible != false }
-            .map { ov?.elements?.get(it.id)?.text ?: expand(it.text, vars) }.filter { it.isNotBlank() }
+            .map { Symbols.plain(ov?.elements?.get(it.id)?.text ?: expand(it.text, vars)) }.filter { it.isNotBlank() }
             .joinToString(". ").ifBlank { spec.name }
 
     private fun typefaceFor(family: String, bold: Boolean, italic: Boolean): Typeface {
@@ -116,7 +116,8 @@ object Renderer {
             val top = y
             when (el.type) {
                 "text" -> {
-                    val txt = o?.text ?: expand(el.text, vars)
+                    val raw = o?.text ?: expand(el.text, vars)
+                    val txt = Symbols.apply(raw)
                     if (txt.isNotEmpty()) {
                         val p = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
                             textSize = d(el.textSize.toFloat())

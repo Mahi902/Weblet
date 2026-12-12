@@ -114,6 +114,7 @@ class ScriptEditorActivity : AppCompatActivity() {
         root.addView(console)
 
         code = CodeEditText(this)
+        Symbols.suggestOn(code)
         code.setCode(project.spec.script)
         code.onCodeChanged = { src ->
             val prob = if (src.isBlank()) null else ScriptEngine.check(src)

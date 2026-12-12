@@ -2,6 +2,10 @@
 <resources>
     <string name="app_name">Weblet</string>
     <string name="about">About</string>
+    <string name="settings_icons">Icons</string>
+    <string name="icons_hint">Use [SYM_home] in any widget text to show the home icon. Type [SYM_ and pick from the list. Works offline.</string>
+    <string name="icons_filled">Filled icons</string>
+    <string name="icons_weight">Icon weight (thin to bold)</string>
     <string name="widget_alerts">Allow widget notifications and sounds</string>
     <string name="widget_alerts_hint">Lets widget scripts call widget.notify() and widget.playSound(). Rate-limited per widget.</string>
     <string name="alerts_channel">Widget alerts</string>

@@ -50,6 +50,33 @@ class SettingsActivity : AppCompatActivity() {
         })
         val box = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(24), dp(8), dp(24), dp(32)) }
 
+        // ---- Icons
+        box.addView(header(R.string.settings_icons))
+        box.addView(hint(R.string.icons_hint))
+        val sample = TextView(this).apply {
+            textSize = 30f; setPadding(0, dp(4), 0, dp(8))
+            setTextColor(themeColor(com.google.android.material.R.attr.colorOnSurface))
+        }
+        fun refreshSample() { sample.text = Symbols.apply("[SYM_home] [SYM_favorite] [SYM_settings] [SYM_cloud] [SYM_bolt]") }
+        fun applySymbols() { Symbols.reload(); refreshSample(); WidgetUpdater.updateAll(this) }
+        refreshSample()
+        val group = com.google.android.material.button.MaterialButtonToggleGroup(this).apply { isSingleSelection = true; isSelectionRequired = true }
+        Symbols.styleNames.forEachIndexed { i, n ->
+            group.addView(com.google.android.material.button.MaterialButton(this, null, com.google.android.material.R.attr.materialButtonOutlinedStyle).apply { id = 9100 + i; text = n })
+        }
+        group.check(9100 + store.symStyle)
+        group.addOnButtonCheckedListener { _, id, checked -> if (checked) { store.symStyle = id - 9100; applySymbols() } }
+        box.addView(group)
+        box.addView(toggle(R.string.icons_filled, store.symFill) { store.symFill = it; applySymbols() })
+        val wLabel = label(R.string.icons_weight)
+        box.addView(wLabel)
+        box.addView(Slider(this).apply {
+            valueFrom = 100f; valueTo = 700f; stepSize = 100f; value = store.symWeight.toFloat().coerceIn(100f, 700f)
+            setLabelFormatter { it.toInt().toString() }
+            addOnChangeListener { _, v, fromUser -> if (fromUser) { store.symWeight = v.toInt(); applySymbols() } }
+        })
+        box.addView(sample)
+
         // ---- Widget updates
         box.addView(header(R.string.settings_widgets))
         box.addView(toggle(R.string.auto_widget_updates, store.autoWidgetUpdates) { store.autoWidgetUpdates = it; scheduleWidgetUpdates(this, true) })
@@ -76,7 +103,7 @@ class SettingsActivity : AppCompatActivity() {
         box.addView(button(R.string.clear_update_cache) { Updater.apkFile(this).delete(); store.lastNotifiedVersion = 0; toast(R.string.cleared) })
         box.addView(button(R.string.reset_settings) {
             MaterialAlertDialogBuilder(this).setTitle(R.string.reset_settings).setMessage(R.string.reset_settings_msg)
-                .setPositiveButton(android.R.string.ok) { _, _ -> store.resetSettings(); scheduleWidgetUpdates(this, true); Updater.schedule(this, true); Refresh.schedulePeriodic(this, true); recreate() }
+                .setPositiveButton(android.R.string.ok) { _, _ -> store.resetSettings(); Symbols.reload(); scheduleWidgetUpdates(this, true); Updater.schedule(this, true); Refresh.schedulePeriodic(this, true); recreate() }
                 .setNegativeButton(android.R.string.cancel, null).show()
         })
         box.addView(hint(getString(R.string.settings_version, Updater.currentName(this), Updater.currentCode(this))))
