@@ -77,6 +77,8 @@ class ScriptEnv(
     val zone: () -> TimeZone = { TimeZone.getDefault() },
     val storage: KeyValue = MemoryKV(),
     val requestUpdate: () -> Unit = {},
+    val notify: (title: String, text: String, sound: Boolean) -> Unit = { _, _, _ -> },
+    val playSound: (name: String) -> Unit = {},
 )
 
 fun WidgetSpec.elementTypes(): Map<String, String> =
@@ -356,6 +358,16 @@ class ScriptSession(
             val f = callback(a, 0, "onUpdate")
             if (updates.size >= ScriptLimits.MAX_TAPS) throw ScriptRuntime.typeError("onUpdate: too many handlers")
             updates.add(f); null
+        }
+        def(w, "notify") { a ->
+            val title = clip(text(a, 0, "title")).take(80)
+            val body = if (a.size > 1 && arg(a, 1) !== Undefined.instance) clip(Context.toString(arg(a, 1))) else ""
+            val sound = a.size > 2 && Context.toBoolean(arg(a, 2))
+            env.notify(title, body, sound); null
+        }
+        def(w, "playSound") { a ->
+            val n = if (a.isNotEmpty() && arg(a, 0) !== Undefined.instance) Context.toString(arg(a, 0)) else "notification"
+            env.playSound(n.take(20)); null
         }
         def(w, "requestUpdate") { _ -> env.requestUpdate(); null }
         def(w, "setInterval") { a -> interval(a, "setInterval", true) }

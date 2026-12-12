@@ -118,3 +118,15 @@ automatically when no scripted widget is on the home screen, and scripts pause w
 - Importing shows that a package contains a script. Nothing runs until you add it to the library and place it.
 - Honest limit: the interpreter runs inside the app process (Android has no cheaper per-widget sandbox), so the
   protection is the absence of any host access rather than OS-level isolation.
+
+## Notifications and sounds
+
+```js
+widget.notify("Title", "Body text", true); // text and the third argument (play a sound) are optional
+widget.playSound("alarm");                 // "notification" (default), "alarm" or "ringtone"
+```
+
+- Both are off if the user turns off **Settings → Allow widget notifications and sounds**.
+- `notify` is limited to one per 10 seconds and 20 per hour per widget; `playSound` to one per 3 seconds. Extra calls are ignored without an error.
+- Sounds are capped at 4 seconds. Notifications need the Android notification permission, which Weblet asks for when you add a scripted widget.
+- Neither does anything in the editor preview.

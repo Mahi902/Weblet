@@ -103,6 +103,9 @@ Content
 Events and timers
   widget.onTap(id, callback)      id is an element ID or "widget" (whole widget).
                                   On the home screen the widget is one tap target, so use "widget" there.
+  widget.notify(title, text, withSound)  Posts a notification (text and withSound optional; withSound true plays a tone).
+                                  Limited to 1 per 10 s and 20 per hour per widget; needs "Allow widget notifications and sounds".
+  widget.playSound(name)          Plays a short sound: "notification" (default), "alarm" or "ringtone". 1 per 3 s.
   widget.onUpdate(fn)             Runs on an on-demand update (tap the widget 5 times quickly; needs the "On-demand update action"
                                   setting on). Data is re-fetched first; fn receives the fresh data variables.
   widget.requestUpdate()          Starts an on-demand update from the script (does nothing if the setting is off).

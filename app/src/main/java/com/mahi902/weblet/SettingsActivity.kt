@@ -69,6 +69,8 @@ class SettingsActivity : AppCompatActivity() {
         box.addView(header(R.string.settings_other))
         box.addView(toggle(R.string.on_demand_update, store.onDemandUpdate) { store.onDemandUpdate = it; WidgetUpdater.updateAll(this) })
         box.addView(hint(R.string.on_demand_hint))
+        box.addView(toggle(R.string.widget_alerts, store.widgetAlerts) { store.widgetAlerts = it })
+        box.addView(hint(R.string.widget_alerts_hint))
         box.addView(toggle(R.string.data_wifi_only, store.dataWifiOnly) { store.dataWifiOnly = it; Refresh.schedulePeriodic(this, true) })
         box.addView(hint(R.string.data_wifi_only_hint))
         box.addView(button(R.string.clear_update_cache) { Updater.apkFile(this).delete(); store.lastNotifiedVersion = 0; toast(R.string.cleared) })
