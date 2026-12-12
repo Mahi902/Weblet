@@ -249,5 +249,6 @@ class TapReceiver : BroadcastReceiver() {
 class BootReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         try { LiveService.refresh(context) } catch (e: Exception) { }
+        try { Refresh.scheduleFast(context) } catch (e: Exception) { }
     }
 }

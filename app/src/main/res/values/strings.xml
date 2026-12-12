@@ -129,7 +129,7 @@
     <string name="sec_data">Data (optional)</string>
     <string name="data_help">Variables hold text shown in the widget. Give each a default. Optionally point to an HTTPS JSON endpoint and a path (for example main.temp or items.0.title) and Weblet fetches values on a battery-friendly schedule.</string>
     <string name="data_url">JSON URL (https)</string>
-    <string name="refresh_minutes">Refresh every (minutes, 15–1440)</string>
+    <string name="refresh_minutes">Refresh every (minutes, 1–1440)</string>
     <string name="add_variable">Add variable</string>
     <string name="test_fetch">Test fetch</string>
     <string name="var_name">Variable name</string>

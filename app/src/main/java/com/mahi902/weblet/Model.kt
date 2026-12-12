@@ -26,7 +26,7 @@ object Limits {
     const val MAX_TEXT = 500
     const val MAX_VARS = 16
     const val MAX_JSON_RESPONSE = 262_144
-    const val MIN_REFRESH = 15
+    const val MIN_REFRESH = 1
     const val MAX_REFRESH = 1440
     const val MAX_SCRIPT = 20_000
 }

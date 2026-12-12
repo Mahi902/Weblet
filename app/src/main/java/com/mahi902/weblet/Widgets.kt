@@ -4,6 +4,7 @@ import android.app.Activity
 import android.app.PendingIntent
 import android.appwidget.AppWidgetManager
 import android.appwidget.AppWidgetProvider
+import android.content.BroadcastReceiver
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
@@ -177,7 +178,27 @@ object Refresh {
         WorkManager.getInstance(ctx).enqueueUniquePeriodicWork(PERIODIC, ExistingPeriodicWorkPolicy.KEEP, req)
     }
 
+    private const val FAST_THRESHOLD = 15
+
+    /** WorkManager can't go below 15 minutes, so intervals under that use a self-rescheduling alarm. */
+    fun scheduleFast(ctx: Context) {
+        val app = ctx.applicationContext
+        val store = Store(app)
+        val mins = WidgetUpdater.allIds(app).mapNotNull { store.boundId(it) }.toSet()
+            .mapNotNull { store.loadWeblet(it)?.spec?.data }
+            .filter { it.url.isNotEmpty() && it.vars.isNotEmpty() && it.refreshMinutes < FAST_THRESHOLD }
+            .minOfOrNull { it.refreshMinutes }
+        val am = app.getSystemService(android.app.AlarmManager::class.java)
+        val pi = android.app.PendingIntent.getBroadcast(
+            app, 7001, Intent(app, FastRefreshReceiver::class.java),
+            android.app.PendingIntent.FLAG_UPDATE_CURRENT or android.app.PendingIntent.FLAG_IMMUTABLE,
+        )
+        if (mins == null) { am.cancel(pi); return }
+        am.setAndAllowWhileIdle(android.app.AlarmManager.ELAPSED_REALTIME_WAKEUP, android.os.SystemClock.elapsedRealtime() + mins * 60_000L, pi)
+    }
+
     fun now(ctx: Context, force: Boolean) {
+        scheduleFast(ctx)
         val req = OneTimeWorkRequestBuilder<RefreshWorker>()
             .setInputData(workDataOf("force" to force)).setConstraints(online()).build()
         WorkManager.getInstance(ctx).enqueueUniqueWork(ONCE, ExistingWorkPolicy.REPLACE, req)
@@ -196,7 +217,7 @@ class RefreshWorker(c: Context, p: WorkerParameters) : Worker(c, p) {
             val d = store.loadWeblet(id)?.spec?.data ?: continue
             if (d.url.isEmpty() || d.vars.isEmpty()) continue
             val cached = store.loadVars(id)
-            val due = force || cached == null || System.currentTimeMillis() - cached.time >= d.refreshMinutes * 60_000L - 120_000L
+            val due = force || cached == null || System.currentTimeMillis() - cached.time >= d.refreshMinutes * 60_000L - (if (d.refreshMinutes < 15) 5_000L else 120_000L)
             if (!due) continue
             try {
                 store.saveFetch(id, Net.fetchVars(d), null)
@@ -206,7 +227,14 @@ class RefreshWorker(c: Context, p: WorkerParameters) : Worker(c, p) {
         }
         LiveWidgets.notifyData()
         WidgetUpdater.updateAll(ctx)
+        Refresh.scheduleFast(ctx)
         return Result.success()
+    }
+}
+
+class FastRefreshReceiver : BroadcastReceiver() {
+    override fun onReceive(context: Context, intent: Intent) {
+        Refresh.now(context, false)
     }
 }
 
