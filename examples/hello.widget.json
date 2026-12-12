@@ -1,0 +1,18 @@
+{
+  "name": "Hello",
+  "description": "Minimal example widget definition (the widget.json shape inside a .weblet).",
+  "author": "Example",
+  "size": { "cols": 2, "rows": 2 },
+  "style": { "background": "#FF1E1E2E", "textColor": "#FFCDD6F4", "accentColor": "#FF89B4FA", "cornerRadius": 20, "padding": 14 },
+  "elements": [
+    { "type": "text", "text": "Hello, {{name}}!", "size": 22, "bold": true, "align": "start", "maxLines": 2 },
+    { "type": "spacer", "height": 4 },
+    { "type": "text", "text": "Powered by Weblet", "size": 14, "bold": false, "align": "start", "color": "#FF89B4FA", "maxLines": 1 }
+  ],
+  "data": {
+    "url": "",
+    "refreshMinutes": 60,
+    "vars": [ { "name": "name", "path": "user.name", "default": "world" } ]
+  },
+  "tapUrl": ""
+}

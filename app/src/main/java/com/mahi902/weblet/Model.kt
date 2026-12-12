@@ -1,0 +1,249 @@
+package com.mahi902.weblet
+
+import org.json.JSONArray
+import org.json.JSONException
+import org.json.JSONObject
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+import java.util.TimeZone
+
+const val FORMAT_VERSION = 1
+const val APP_VERSION_CODE = 1
+const val BUILDER_NAME = "Weblet 1.0.0"
+
+class ValidationException(val problems: List<String>) : Exception(problems.joinToString("; ")) {
+    constructor(problem: String) : this(listOf(problem))
+}
+
+object Limits {
+    const val MAX_PACKAGE_BYTES = 4_000_000L
+    const val MAX_JSON_FILE = 512_000L
+    const val MAX_ENTRIES = 24
+    const val MAX_ASSET_BYTES = 600_000L
+    const val MAX_ASSETS = 8
+    const val MAX_ELEMENTS = 30
+    const val MAX_TEXT = 500
+    const val MAX_VARS = 16
+    const val MAX_JSON_RESPONSE = 262_144
+    const val MIN_REFRESH = 15
+    const val MAX_REFRESH = 1440
+}
+
+object Rx {
+    val id = Regex("^[a-z0-9][a-z0-9._-]{0,63}$")
+    val version = Regex("^\\d{1,4}\\.\\d{1,4}\\.\\d{1,4}$")
+    val color = Regex("^#([0-9A-Fa-f]{6}|[0-9A-Fa-f]{8})$")
+    val varName = Regex("^[A-Za-z][A-Za-z0-9_]{0,31}$")
+    val path = Regex("^[A-Za-z0-9_-]+(\\.[A-Za-z0-9_-]+)*$")
+    val template = Regex("\\{\\{\\s*([A-Za-z][A-Za-z0-9_]{0,31})\\s*\\}\\}")
+    val asset = Regex("^assets/[A-Za-z0-9._-]{1,64}\\.(png|jpg|jpeg|webp)$")
+}
+
+fun nowIso(): String =
+    SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss'Z'", Locale.US).apply { timeZone = TimeZone.getTimeZone("UTC") }.format(Date())
+
+class Style(
+    var background: String = "#FF1E1E2E",
+    var textColor: String = "#FFCDD6F4",
+    var accentColor: String = "#FF89B4FA",
+    var cornerRadius: Int = 20,
+    var padding: Int = 14,
+)
+
+/** One layout element. type is one of: text, image, divider, spacer. */
+class Element(
+    var type: String,
+    var text: String = "",
+    var textSize: Int = 16,
+    var bold: Boolean = false,
+    var align: String = "start",
+    var color: String = "",
+    var maxLines: Int = 3,
+    var asset: String = "",
+    var height: Int = 40,
+)
+
+class VarDef(var name: String, var path: String, var default: String = "")
+
+class DataSource(
+    var url: String = "",
+    var refreshMinutes: Int = 60,
+    val vars: MutableList<VarDef> = mutableListOf(),
+)
+
+class WidgetSpec(
+    var name: String,
+    var description: String = "",
+    var author: String = "",
+    var cols: Int = 2,
+    var rows: Int = 2,
+    var style: Style = Style(),
+    val elements: MutableList<Element> = mutableListOf(),
+    var data: DataSource = DataSource(),
+    var tapUrl: String = "",
+)
+
+// ---------------------------------------------------------------- JSON
+
+fun Element.toJson(): JSONObject {
+    val o = JSONObject().put("type", type)
+    when (type) {
+        "text" -> {
+            o.put("text", text).put("size", textSize).put("bold", bold).put("align", align).put("maxLines", maxLines)
+            if (color.isNotEmpty()) o.put("color", color)
+        }
+        "image" -> o.put("asset", asset).put("height", height).put("align", align)
+        "spacer" -> o.put("height", height)
+        else -> {}
+    }
+    return o
+}
+
+fun WidgetSpec.toJson(): JSONObject {
+    val o = JSONObject()
+    o.put("name", name).put("description", description).put("author", author)
+    o.put("size", JSONObject().put("cols", cols).put("rows", rows))
+    o.put(
+        "style",
+        JSONObject().put("background", style.background).put("textColor", style.textColor)
+            .put("accentColor", style.accentColor).put("cornerRadius", style.cornerRadius).put("padding", style.padding),
+    )
+    val els = JSONArray()
+    elements.forEach { els.put(it.toJson()) }
+    o.put("elements", els)
+    val vars = JSONArray()
+    data.vars.forEach { vars.put(JSONObject().put("name", it.name).put("path", it.path).put("default", it.default)) }
+    o.put("data", JSONObject().put("url", data.url).put("refreshMinutes", data.refreshMinutes).put("vars", vars))
+    o.put("tapUrl", tapUrl)
+    return o
+}
+
+private val ELEMENT_TYPES = setOf("text", "image", "divider", "spacer")
+
+/** Structural parse. Throws [ValidationException] for malformed JSON shapes; semantic rules live in [Validation]. */
+fun parseWidget(o: JSONObject): WidgetSpec {
+    try {
+        val size = o.getJSONObject("size")
+        val st = o.getJSONObject("style")
+        val spec = WidgetSpec(
+            name = o.getString("name"),
+            description = o.optString("description", ""),
+            author = o.optString("author", ""),
+            cols = size.getInt("cols"),
+            rows = size.getInt("rows"),
+            style = Style(
+                st.getString("background"), st.getString("textColor"), st.getString("accentColor"),
+                st.getInt("cornerRadius"), st.getInt("padding"),
+            ),
+            tapUrl = o.optString("tapUrl", ""),
+        )
+        val els = o.optJSONArray("elements") ?: JSONArray()
+        for (i in 0 until els.length()) {
+            val e = els.getJSONObject(i)
+            val type = e.getString("type")
+            if (type !in ELEMENT_TYPES) throw ValidationException("elements[$i]: unknown type '$type'")
+            spec.elements += Element(
+                type = type,
+                text = e.optString("text", ""),
+                textSize = e.optInt("size", 16),
+                bold = e.optBoolean("bold", false),
+                align = e.optString("align", "start"),
+                color = e.optString("color", ""),
+                maxLines = e.optInt("maxLines", 3),
+                asset = e.optString("asset", ""),
+                height = e.optInt("height", if (type == "spacer") 8 else 40),
+            )
+        }
+        val d = o.optJSONObject("data")
+        if (d != null) {
+            spec.data.url = d.optString("url", "")
+            spec.data.refreshMinutes = d.optInt("refreshMinutes", 60)
+            val vs = d.optJSONArray("vars") ?: JSONArray()
+            for (i in 0 until vs.length()) {
+                val v = vs.getJSONObject(i)
+                spec.data.vars += VarDef(v.getString("name"), v.getString("path"), v.optString("default", ""))
+            }
+        }
+        return spec
+    } catch (e: JSONException) {
+        throw ValidationException("Invalid widget definition: ${e.message}")
+    }
+}
+
+// ---------------------------------------------------------------- Validation
+
+object Validation {
+    fun isHttps(u: String): Boolean {
+        if (u.isEmpty() || u.length > 2000) return false
+        return try {
+            val uri = java.net.URI(u)
+            uri.scheme?.equals("https", ignoreCase = true) == true && !uri.host.isNullOrEmpty() && uri.userInfo == null
+        } catch (e: Exception) {
+            false
+        }
+    }
+
+    fun validate(s: WidgetSpec, assets: Set<String>): List<String> {
+        val p = mutableListOf<String>()
+        if (s.name.isBlank() || s.name.length > 40) p += "Name must be 1–40 characters"
+        if (s.description.length > 200) p += "Description must be at most 200 characters"
+        if (s.author.length > 60) p += "Author must be at most 60 characters"
+        if (s.cols !in 1..4 || s.rows !in 1..4) p += "Size must be between 1×1 and 4×4 cells"
+        val st = s.style
+        for ((label, c) in listOf("Background" to st.background, "Text color" to st.textColor, "Accent color" to st.accentColor)) {
+            if (!Rx.color.matches(c)) p += "$label must be #RRGGBB or #AARRGGBB"
+        }
+        if (st.cornerRadius !in 0..40) p += "Corner radius must be 0–40"
+        if (st.padding !in 0..32) p += "Padding must be 0–32"
+        if (s.elements.size > Limits.MAX_ELEMENTS) p += "At most ${Limits.MAX_ELEMENTS} elements are allowed"
+        if (assets.size > Limits.MAX_ASSETS) p += "At most ${Limits.MAX_ASSETS} images are allowed"
+
+        val d = s.data
+        val varNames = d.vars.map { it.name }.toSet()
+        if (d.url.isNotEmpty() && !Validation.isHttps(d.url)) p += "Data URL must be a valid https:// address"
+        if (d.refreshMinutes !in Limits.MIN_REFRESH..Limits.MAX_REFRESH) {
+            p += "Refresh interval must be ${Limits.MIN_REFRESH}–${Limits.MAX_REFRESH} minutes"
+        }
+        if (d.vars.size > Limits.MAX_VARS) p += "At most ${Limits.MAX_VARS} variables are allowed"
+        if (varNames.size != d.vars.size) p += "Variable names must be unique"
+        d.vars.forEach { v ->
+            if (!Rx.varName.matches(v.name)) p += "Variable name '${v.name}' is invalid (letters, digits, _; max 32; start with a letter)"
+            if (!Rx.path.matches(v.path)) p += "Variable '${v.name}': path must look like items.0.title"
+            if (v.default.length > 200) p += "Variable '${v.name}': default is too long"
+        }
+        if (s.tapUrl.isNotEmpty() && !isHttps(s.tapUrl)) p += "Tap URL must be a valid https:// address"
+
+        s.elements.forEachIndexed { i, e ->
+            val n = i + 1
+            when (e.type) {
+                "text" -> {
+                    if (e.text.length > Limits.MAX_TEXT) p += "Element $n: text is too long"
+                    if (e.textSize !in 8..64) p += "Element $n: text size must be 8–64"
+                    if (e.maxLines !in 1..10) p += "Element $n: max lines must be 1–10"
+                    if (e.color.isNotEmpty() && !Rx.color.matches(e.color)) p += "Element $n: invalid color"
+                    if (e.align !in setOf("start", "center", "end")) p += "Element $n: invalid alignment"
+                    Rx.template.findAll(e.text).forEach { m ->
+                        if (m.groupValues[1] !in varNames) p += "Element $n: variable '${m.groupValues[1]}' is not defined in Data"
+                    }
+                }
+                "image" -> {
+                    if (!Rx.asset.matches(e.asset) || e.asset !in assets) p += "Element $n: image is missing"
+                    if (e.height !in 8..200) p += "Element $n: image height must be 8–200"
+                    if (e.align !in setOf("start", "center", "end")) p += "Element $n: invalid alignment"
+                }
+                "spacer" -> if (e.height !in 1..100) p += "Element $n: spacer height must be 1–100"
+                "divider" -> {}
+                else -> p += "Element $n: unknown type"
+            }
+        }
+        return p
+    }
+
+    fun validateExport(s: WidgetSpec, assets: Set<String>, id: String, version: String): List<String> {
+        val p = mutableListOf<String>()
+        if (!Rx.id.matches(id)) p += "Widget ID must be 1–64 characters: a-z, 0-9, '.', '_' or '-', starting with a letter or digit"
+        if (!Rx.version.matches(version)) p += "Version must look like 1.0.0"
+        return p + validate(s, assets)
+    }
+}

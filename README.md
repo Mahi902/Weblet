@@ -1,0 +1,49 @@
+# Weblet
+
+Create, preview, install and manage Android home-screen widgets — and distribute them as a single
+file that anyone can import from a URL.
+
+| Format | Purpose | Editable? |
+|---|---|---|
+| `.wledit` | **Project**: editable source, settings and assets | Yes — open in the builder |
+| `.weblet` | **Package**: finalized, shareable widget | No — immutable; import only |
+
+```
+ build/edit (.wledit)  ──Export──▶  finalized (.weblet)  ──host on HTTPS──▶  user pastes URL
+        ▲                                                                         │
+        └── keep this file to make changes                       download → verify → preview → import → home screen
+```
+
+## What the app does
+
+- **Projects tab** – create widgets with a live preview: text, images, dividers, spacers, colors, corner
+  radius, padding, `{{variables}}`, an optional HTTPS JSON data source, a tap-to-open link. Projects are stored
+  locally as `.wledit` files; open, duplicate, delete, export.
+- **Library tab** – installed `.weblet` widgets. Import from a **URL** or a file, preview with full details
+  (author, version, SHA-256, exactly which host it contacts) before adding. Check for updates, refresh data, remove, export.
+- **Home screen** – three native AppWidget sizes (Small 2×2, Wide 4×2, Strip 4×1; all resizable). On placement a
+  picker asks which library widget to show. The same widget can be placed many times.
+- **Install to my library** in the editor builds and installs the `.weblet` locally so you can test on a real home screen.
+- Deep link for developers: `weblet://import?url=<percent-encoded https URL>`.
+
+## Honest scope
+
+Android widgets run inside the launcher's process through `RemoteViews`, which allows only a small set of
+view classes and no custom code, WebViews or live JavaScript. Weblet therefore does **not** run websites as
+widgets. A widget is a *declarative definition* that Weblet renders itself (to a bitmap shown in an
+`ImageView`), optionally filled with values from a JSON endpoint refreshed by WorkManager. That is what makes
+packages safe to import from the internet: they contain data, never code.
+
+## Documentation
+
+- [docs/FORMAT.md](docs/FORMAT.md) – `.weblet` / `.wledit` specs, schema, limits, versioning
+- [docs/DISTRIBUTION.md](docs/DISTRIBUTION.md) – how developers publish widgets
+- [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) – rendering, refresh and battery design, security model
+- [docs/BUILD.md](docs/BUILD.md) – building the APK locally and in GitHub Actions
+- [examples/hello.widget.json](examples/hello.widget.json) – a minimal widget definition
+
+## Build
+
+CI builds a debug APK on every push (Actions → *Build APK* → artifact `weblet-debug-apk`). Locally:
+`gradle testDebugUnitTest assembleDebug` with Gradle 8.7, JDK 17 and Android SDK 34. See [docs/BUILD.md](docs/BUILD.md).
+Requires Android 8.0 (API 26) or newer.

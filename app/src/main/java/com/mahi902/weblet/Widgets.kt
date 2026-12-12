@@ -1,0 +1,254 @@
+package com.mahi902.weblet
+
+import android.app.Activity
+import android.app.PendingIntent
+import android.appwidget.AppWidgetManager
+import android.appwidget.AppWidgetProvider
+import android.content.ComponentName
+import android.content.Context
+import android.content.Intent
+import android.content.res.Configuration
+import android.graphics.Bitmap
+import android.net.Uri
+import android.os.Bundle
+import android.view.View
+import android.view.ViewGroup
+import android.widget.LinearLayout
+import android.widget.RemoteViews
+import android.widget.TextView
+import androidx.appcompat.app.AppCompatActivity
+import androidx.recyclerview.widget.LinearLayoutManager
+import androidx.recyclerview.widget.RecyclerView
+import androidx.work.Constraints
+import androidx.work.ExistingPeriodicWorkPolicy
+import androidx.work.ExistingWorkPolicy
+import androidx.work.NetworkType
+import androidx.work.OneTimeWorkRequestBuilder
+import androidx.work.PeriodicWorkRequestBuilder
+import androidx.work.WorkManager
+import androidx.work.Worker
+import androidx.work.WorkerParameters
+import androidx.work.workDataOf
+import com.google.android.material.button.MaterialButton
+import java.util.concurrent.TimeUnit
+
+object WidgetUpdater {
+    private val providers = listOf(SmallProvider::class.java, WideProvider::class.java, StripProvider::class.java)
+
+    fun allIds(ctx: Context): List<Int> {
+        val mgr = AppWidgetManager.getInstance(ctx)
+        return providers.flatMap { mgr.getAppWidgetIds(ComponentName(ctx, it)).toList() }
+    }
+
+    fun updateAll(ctx: Context) {
+        val mgr = AppWidgetManager.getInstance(ctx)
+        allIds(ctx).forEach { update(ctx, mgr, it) }
+    }
+
+    /** Renders a package with its defaults overlaid by the last fetched values. */
+    fun renderPackage(ctx: Context, store: Store, pkg: LoadedPackage, wDp: Float, hDp: Float, density: Float): Bitmap {
+        val bitmaps = Assets.decodeAll(pkg.assets)
+        val vars = pkg.spec.data.vars.associate { it.name to it.default } + (store.loadVars(pkg.id)?.vars ?: emptyMap())
+        return Renderer.render(pkg.spec, bitmaps, vars, wDp, hDp, density)
+    }
+
+    private fun sizeDp(ctx: Context, mgr: AppWidgetManager, id: Int): Pair<Float, Float> {
+        val o = mgr.getAppWidgetOptions(id)
+        val portrait = ctx.resources.configuration.orientation != Configuration.ORIENTATION_LANDSCAPE
+        var w = o.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 0)
+        var h = o.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, 0)
+        if (!portrait) {
+            w = o.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_WIDTH, 0)
+            h = o.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, 0)
+        }
+        if (w <= 0 || h <= 0) {
+            val info = mgr.getAppWidgetInfo(id)
+            val dens = ctx.resources.displayMetrics.density
+            w = ((info?.minWidth ?: 110) / dens).toInt()
+            h = ((info?.minHeight ?: 110) / dens).toInt()
+        }
+        return w.coerceAtLeast(40).toFloat() to h.coerceAtLeast(40).toFloat()
+    }
+
+    private fun immutable(extra: Int = 0) = PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT or extra
+
+    private fun configIntent(ctx: Context, id: Int): PendingIntent {
+        val i = Intent(ctx, WidgetConfigActivity::class.java)
+            .putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id)
+            .setData(Uri.parse("weblet://widget/$id"))
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        return PendingIntent.getActivity(ctx, id, i, immutable())
+    }
+
+    fun update(ctx: Context, mgr: AppWidgetManager, id: Int) {
+        val store = Store(ctx)
+        val rv = RemoteViews(ctx.packageName, R.layout.widget_view)
+        val webletId = store.boundId(id)
+        val pkg = webletId?.let { store.loadWeblet(it) }
+
+        fun message(res: Int) {
+            rv.setViewVisibility(R.id.widget_image, View.GONE)
+            rv.setViewVisibility(R.id.widget_msg, View.VISIBLE)
+            rv.setTextViewText(R.id.widget_msg, ctx.getString(res))
+            rv.setOnClickPendingIntent(R.id.widget_root, configIntent(ctx, id))
+        }
+
+        if (pkg == null) {
+            message(if (webletId == null) R.string.widget_tap_to_choose else R.string.widget_missing)
+        } else {
+            try {
+                val (w, h) = sizeDp(ctx, mgr, id)
+                val bmp = renderPackage(ctx, store, pkg, w, h, ctx.resources.displayMetrics.density)
+                val vars = pkg.spec.data.vars.associate { it.name to it.default } + (store.loadVars(pkg.id)?.vars ?: emptyMap())
+                rv.setViewVisibility(R.id.widget_msg, View.GONE)
+                rv.setViewVisibility(R.id.widget_image, View.VISIBLE)
+                rv.setImageViewBitmap(R.id.widget_image, bmp)
+                rv.setContentDescription(R.id.widget_image, Renderer.describe(pkg.spec, vars))
+                val tap = if (Validation.isHttps(pkg.spec.tapUrl)) {
+                    Intent(Intent.ACTION_VIEW, Uri.parse(pkg.spec.tapUrl)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                } else {
+                    Intent(ctx, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                }
+                rv.setOnClickPendingIntent(R.id.widget_root, PendingIntent.getActivity(ctx, id, tap, immutable()))
+            } catch (e: Exception) {
+                message(R.string.widget_damaged)
+            }
+        }
+        mgr.updateAppWidget(id, rv)
+    }
+}
+
+object Refresh {
+    private const val PERIODIC = "weblet-periodic"
+    private const val ONCE = "weblet-once"
+
+    private fun online() = Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build()
+
+    /** WorkManager honours Doze/battery policy; 15 minutes is the platform minimum, 30 is used to be gentle. */
+    fun schedulePeriodic(ctx: Context) {
+        val req = PeriodicWorkRequestBuilder<RefreshWorker>(30, TimeUnit.MINUTES)
+            .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).setRequiresBatteryNotLow(true).build())
+            .build()
+        WorkManager.getInstance(ctx).enqueueUniquePeriodicWork(PERIODIC, ExistingPeriodicWorkPolicy.KEEP, req)
+    }
+
+    fun now(ctx: Context, force: Boolean) {
+        val req = OneTimeWorkRequestBuilder<RefreshWorker>()
+            .setInputData(workDataOf("force" to force)).setConstraints(online()).build()
+        WorkManager.getInstance(ctx).enqueueUniqueWork(ONCE, ExistingWorkPolicy.REPLACE, req)
+    }
+
+    fun cancel(ctx: Context) = WorkManager.getInstance(ctx).cancelUniqueWork(PERIODIC)
+}
+
+class RefreshWorker(c: Context, p: WorkerParameters) : Worker(c, p) {
+    override fun doWork(): Result {
+        val ctx = applicationContext
+        val store = Store(ctx)
+        val force = inputData.getBoolean("force", false)
+        val ids = WidgetUpdater.allIds(ctx).mapNotNull { store.boundId(it) }.toSet()
+        for (id in ids) {
+            val d = store.loadWeblet(id)?.spec?.data ?: continue
+            if (d.url.isEmpty() || d.vars.isEmpty()) continue
+            val cached = store.loadVars(id)
+            val due = force || cached == null || System.currentTimeMillis() - cached.time >= d.refreshMinutes * 60_000L - 120_000L
+            if (!due) continue
+            try {
+                store.saveFetch(id, Net.fetchVars(d), null)
+            } catch (e: Exception) {
+                store.saveFetch(id, null, e.message ?: "Fetch failed")
+            }
+        }
+        WidgetUpdater.updateAll(ctx)
+        return Result.success()
+    }
+}
+
+open class BaseProvider : AppWidgetProvider() {
+    override fun onUpdate(context: Context, mgr: AppWidgetManager, ids: IntArray) {
+        ids.forEach { WidgetUpdater.update(context, mgr, it) }
+        Refresh.now(context, false)
+    }
+
+    override fun onAppWidgetOptionsChanged(context: Context, mgr: AppWidgetManager, id: Int, newOptions: Bundle) {
+        WidgetUpdater.update(context, mgr, id)
+    }
+
+    override fun onEnabled(context: Context) = Refresh.schedulePeriodic(context)
+
+    override fun onDeleted(context: Context, ids: IntArray) {
+        val s = Store(context)
+        ids.forEach { s.unbind(it) }
+    }
+
+    override fun onDisabled(context: Context) {
+        if (WidgetUpdater.allIds(context).isEmpty()) Refresh.cancel(context)
+    }
+}
+
+class SmallProvider : BaseProvider()
+class WideProvider : BaseProvider()
+class StripProvider : BaseProvider()
+
+/** Shown when a widget is placed (or tapped while empty): lets the user pick a library widget. */
+class WidgetConfigActivity : AppCompatActivity() {
+    private var widgetId = AppWidgetManager.INVALID_APPWIDGET_ID
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        setResult(Activity.RESULT_CANCELED)
+        widgetId = intent.getIntExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, AppWidgetManager.INVALID_APPWIDGET_ID)
+        if (widgetId == AppWidgetManager.INVALID_APPWIDGET_ID) { finish(); return }
+        title = getString(R.string.choose_widget)
+        val store = Store(this)
+        val library = store.listLibrary()
+
+        val root = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setBackgroundColor(themeColor(com.google.android.material.R.attr.colorSurface))
+        }
+        root.addView(TextView(this).apply {
+            text = getString(R.string.choose_widget)
+            textSize = 22f
+            isAccessibilityHeading = true
+            setTextColor(themeColor(com.google.android.material.R.attr.colorOnSurface))
+            setPadding(dp(20), dp(24), dp(20), dp(8))
+        })
+
+        if (library.isEmpty()) {
+            root.addView(TextView(this).apply {
+                text = getString(R.string.config_empty)
+                setTextColor(themeColor(com.google.android.material.R.attr.colorOnSurfaceVariant))
+                setPadding(dp(20), dp(8), dp(20), dp(16))
+            })
+            root.addView(MaterialButton(this).apply {
+                text = getString(R.string.open_weblet)
+                setOnClickListener {
+                    startActivity(Intent(this@WidgetConfigActivity, MainActivity::class.java))
+                    finish()
+                }
+            }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { leftMargin = dp(20) })
+        } else {
+            val adapter = RowAdapter()
+            adapter.rows = library.map { pkg ->
+                val thumb = try {
+                    WidgetUpdater.renderPackage(this, store, pkg, pkg.spec.cols * 74f - 4f, pkg.spec.rows * 74f - 4f, 1f)
+                } catch (e: Exception) { null }
+                Row(pkg.spec.name, "v${pkg.version} · ${pkg.spec.cols}×${pkg.spec.rows}", thumb, { choose(store, pkg) })
+            }
+            root.addView(RecyclerView(this).apply {
+                layoutManager = LinearLayoutManager(this@WidgetConfigActivity)
+                this.adapter = adapter
+            }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
+        }
+        setContentView(root)
+    }
+
+    private fun choose(store: Store, pkg: LoadedPackage) {
+        store.bind(widgetId, pkg.id)
+        WidgetUpdater.update(this, AppWidgetManager.getInstance(this), widgetId)
+        if (pkg.spec.data.url.isNotEmpty()) Refresh.now(this, false)
+        setResult(Activity.RESULT_OK, Intent().putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, widgetId))
+        finish()
+    }
+}
